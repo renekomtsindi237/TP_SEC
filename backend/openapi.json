@@ -1,0 +1,2236 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Sentinelle API",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/v1/public/establishments/bundle": {
+   "get": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Bundle",
+    "operationId": "bundle_v1_public_establishments_bundle_get",
+    "parameters": [
+     {
+      "name": "x-join-code",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Join-Code"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BundleOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/public/cases": {
+   "post": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Create Case",
+    "operationId": "create_case_v1_public_cases_post",
+    "parameters": [
+     {
+      "name": "x-join-code",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Join-Code"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateCaseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseCreatedOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/public/cases/{case_id}/messages": {
+   "get": {
+    "tags": [
+     "public"
+    ],
+    "summary": "List Messages",
+    "operationId": "list_messages_v1_public_cases__case_id__messages_get",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": -1,
+       "title": "After"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudentMessagesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Post Message",
+    "operationId": "post_message_v1_public_cases__case_id__messages_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnvelopeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnvelopeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/public/cases/{case_id}/attachments": {
+   "post": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Upload Attachment",
+    "operationId": "upload_attachment_v1_public_cases__case_id__attachments_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BlobCreatedOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/public/cases/{case_id}/attachments/{blob_id}": {
+   "get": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Download Attachment",
+    "operationId": "download_attachment_v1_public_cases__case_id__attachments__blob_id__get",
+    "parameters": [
+     {
+      "name": "blob_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Blob Id"
+      }
+     },
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/public/cases/{case_id}": {
+   "delete": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Delete Case",
+    "operationId": "delete_case_v1_public_cases__case_id__delete",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/auth/login": {
+   "post": {
+    "tags": [
+     "referent",
+     "referent-auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_v1_referent_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaChallengeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/auth/mfa": {
+   "post": {
+    "tags": [
+     "referent",
+     "referent-auth"
+    ],
+    "summary": "Mfa",
+    "operationId": "mfa_v1_referent_auth_mfa_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokensOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/auth/refresh": {
+   "post": {
+    "tags": [
+     "referent",
+     "referent-auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_v1_referent_auth_refresh_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokensOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/auth/logout": {
+   "post": {
+    "tags": [
+     "referent",
+     "referent-auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_v1_referent_auth_logout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/activation": {
+   "post": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Activate",
+    "operationId": "activate_v1_referent_activation_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActivationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/activation/confirm": {
+   "post": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Confirm Activation",
+    "operationId": "confirm_activation_v1_referent_activation_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivationConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/cases": {
+   "get": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "List Cases",
+    "operationId": "list_cases_v1_referent_cases_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "in_review",
+          "awaiting_student",
+          "resolved",
+          "closed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseListOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/cases/{case_id}": {
+   "get": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Read Case",
+    "operationId": "read_case_v1_referent_cases__case_id__get",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/cases/{case_id}/messages": {
+   "post": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Reply",
+    "operationId": "reply_v1_referent_cases__case_id__messages_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnvelopeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnvelopeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/cases/{case_id}/status": {
+   "patch": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Change Status",
+    "operationId": "change_status_v1_referent_cases__case_id__status_patch",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatusOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/referent/cases/{case_id}/attachments/{blob_id}": {
+   "get": {
+    "tags": [
+     "referent"
+    ],
+    "summary": "Read Attachment",
+    "operationId": "read_attachment_v1_referent_cases__case_id__attachments__blob_id__get",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     },
+     {
+      "name": "blob_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Blob Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/auth/login": {
+   "post": {
+    "tags": [
+     "admin",
+     "admin-auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_v1_admin_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaChallengeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/auth/mfa": {
+   "post": {
+    "tags": [
+     "admin",
+     "admin-auth"
+    ],
+    "summary": "Mfa",
+    "operationId": "mfa_v1_admin_auth_mfa_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokensOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/auth/refresh": {
+   "post": {
+    "tags": [
+     "admin",
+     "admin-auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_v1_admin_auth_refresh_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokensOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/auth/logout": {
+   "post": {
+    "tags": [
+     "admin",
+     "admin-auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_v1_admin_auth_logout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/establishments": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "List Establishments",
+    "operationId": "list_establishments_v1_admin_establishments_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EstablishmentOut"
+         },
+         "type": "array",
+         "title": "Response List Establishments V1 Admin Establishments Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Create Establishment",
+    "operationId": "create_establishment_v1_admin_establishments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EstablishmentCreateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EstablishmentCreatedOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/establishments/{est_id}": {
+   "patch": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Update Establishment",
+    "operationId": "update_establishment_v1_admin_establishments__est_id__patch",
+    "parameters": [
+     {
+      "name": "est_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Est Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EstablishmentUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EstablishmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/establishments/{est_id}/join-code:rotate": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Rotate Join Code",
+    "operationId": "rotate_join_code_v1_admin_establishments__est_id__join_code_rotate_post",
+    "parameters": [
+     {
+      "name": "est_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Est Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JoinCodeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/establishments/{est_id}/referents:invite": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Invite Referent",
+    "operationId": "invite_referent_v1_admin_establishments__est_id__referents_invite_post",
+    "parameters": [
+     {
+      "name": "est_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Est Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InviteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InviteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/referents/{referent_id}:revoke": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Revoke Referent",
+    "operationId": "revoke_referent_v1_admin_referents__referent_id__revoke_post",
+    "parameters": [
+     {
+      "name": "referent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Referent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/stats": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Stats",
+    "description": "Agrégats uniquement : jamais d'identifiant de dossier.",
+    "operationId": "stats_v1_admin_stats_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatsOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/audit": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Read Audit",
+    "operationId": "read_audit_v1_admin_audit_get",
+    "parameters": [
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActivationConfirmIn": {
+    "properties": {
+     "invitation_token": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Invitation Token"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 6,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "invitation_token",
+     "code"
+    ],
+    "title": "ActivationConfirmIn"
+   },
+   "ActivationIn": {
+    "properties": {
+     "invitation_token": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Invitation Token"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password"
+     },
+     "referent_pub": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Referent Pub"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "invitation_token",
+     "password",
+     "referent_pub"
+    ],
+    "title": "ActivationIn"
+   },
+   "ActivationOut": {
+    "properties": {
+     "totp_secret": {
+      "type": "string",
+      "title": "Totp Secret"
+     },
+     "totp_uri": {
+      "type": "string",
+      "title": "Totp Uri"
+     }
+    },
+    "type": "object",
+    "required": [
+     "totp_secret",
+     "totp_uri"
+    ],
+    "title": "ActivationOut"
+   },
+   "AuditEntryOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "at": {
+      "type": "string",
+      "title": "At"
+     },
+     "actor": {
+      "type": "string",
+      "title": "Actor"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "target": {
+      "type": "string",
+      "title": "Target"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "at",
+     "actor",
+     "action",
+     "target",
+     "hash"
+    ],
+    "title": "AuditEntryOut"
+   },
+   "AuditOut": {
+    "properties": {
+     "chain_valid": {
+      "type": "boolean",
+      "title": "Chain Valid"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AuditEntryOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chain_valid",
+     "items",
+     "next_cursor"
+    ],
+    "title": "AuditOut"
+   },
+   "BlobCreatedOut": {
+    "properties": {
+     "blob_id": {
+      "type": "string",
+      "title": "Blob Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "blob_id"
+    ],
+    "title": "BlobCreatedOut"
+   },
+   "BlobInfoOut": {
+    "properties": {
+     "blob_id": {
+      "type": "string",
+      "title": "Blob Id"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "blob_id",
+     "size"
+    ],
+    "title": "BlobInfoOut"
+   },
+   "BundleOut": {
+    "properties": {
+     "referent_pub": {
+      "type": "string",
+      "title": "Referent Pub"
+     },
+     "pow_challenge": {
+      "type": "string",
+      "title": "Pow Challenge"
+     },
+     "pow_bits": {
+      "type": "integer",
+      "title": "Pow Bits"
+     }
+    },
+    "type": "object",
+    "required": [
+     "referent_pub",
+     "pow_challenge",
+     "pow_bits"
+    ],
+    "title": "BundleOut"
+   },
+   "CaseCreatedOut": {
+    "properties": {
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "case_id"
+    ],
+    "title": "CaseCreatedOut"
+   },
+   "CaseDetailOut": {
+    "properties": {
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "client_pub": {
+      "type": "string",
+      "title": "Client Pub"
+     },
+     "envelopes": {
+      "items": {
+       "$ref": "#/components/schemas/EnvelopeOut"
+      },
+      "type": "array",
+      "title": "Envelopes"
+     },
+     "blobs": {
+      "items": {
+       "$ref": "#/components/schemas/BlobInfoOut"
+      },
+      "type": "array",
+      "title": "Blobs"
+     }
+    },
+    "type": "object",
+    "required": [
+     "case_id",
+     "status",
+     "client_pub",
+     "envelopes",
+     "blobs"
+    ],
+    "title": "CaseDetailOut"
+   },
+   "CaseListOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CaseSummaryOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "CaseListOut"
+   },
+   "CaseSummaryOut": {
+    "properties": {
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     },
+     "message_count": {
+      "type": "integer",
+      "title": "Message Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "case_id",
+     "status",
+     "created_at",
+     "updated_at",
+     "message_count"
+    ],
+    "title": "CaseSummaryOut",
+    "description": "Métadonnées seulement : aucun contenu."
+   },
+   "CreateCaseIn": {
+    "properties": {
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     },
+     "lookup_token": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Lookup Token"
+     },
+     "client_pub": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Client Pub"
+     },
+     "envelope": {
+      "$ref": "#/components/schemas/EnvelopeIn"
+     },
+     "pow": {
+      "$ref": "#/components/schemas/PowIn"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "case_id",
+     "lookup_token",
+     "client_pub",
+     "envelope",
+     "pow"
+    ],
+    "title": "CreateCaseIn"
+   },
+   "EnvelopeIn": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "maximum": 1.0,
+      "minimum": 1.0,
+      "title": "Version"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "e2r",
+       "r2e"
+      ],
+      "title": "Direction"
+     },
+     "seq": {
+      "type": "integer",
+      "maximum": 1000000.0,
+      "minimum": 0.0,
+      "title": "Seq"
+     },
+     "nonce": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Nonce"
+     },
+     "ciphertext": {
+      "type": "string",
+      "maxLength": 60000,
+      "minLength": 1,
+      "title": "Ciphertext"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "version",
+     "direction",
+     "seq",
+     "nonce",
+     "ciphertext"
+    ],
+    "title": "EnvelopeIn"
+   },
+   "EnvelopeOut": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "direction": {
+      "type": "string",
+      "title": "Direction"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "nonce": {
+      "type": "string",
+      "title": "Nonce"
+     },
+     "ciphertext": {
+      "type": "string",
+      "title": "Ciphertext"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "direction",
+     "version",
+     "nonce",
+     "ciphertext",
+     "created_at"
+    ],
+    "title": "EnvelopeOut"
+   },
+   "EstablishmentCreateIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "EstablishmentCreateIn"
+   },
+   "EstablishmentCreatedOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "has_referent_key": {
+      "type": "boolean",
+      "title": "Has Referent Key"
+     },
+     "referent_count": {
+      "type": "integer",
+      "title": "Referent Count"
+     },
+     "join_code": {
+      "type": "string",
+      "title": "Join Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "active",
+     "has_referent_key",
+     "referent_count",
+     "join_code"
+    ],
+    "title": "EstablishmentCreatedOut"
+   },
+   "EstablishmentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "has_referent_key": {
+      "type": "boolean",
+      "title": "Has Referent Key"
+     },
+     "referent_count": {
+      "type": "integer",
+      "title": "Referent Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "active",
+     "has_referent_key",
+     "referent_count"
+    ],
+    "title": "EstablishmentOut"
+   },
+   "EstablishmentUpdateIn": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "EstablishmentUpdateIn"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "InviteIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "pattern": "^[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9.\\-]{1,190}\\.[A-Za-z]{2,24}$",
+      "title": "Email"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "email"
+    ],
+    "title": "InviteIn"
+   },
+   "InviteOut": {
+    "properties": {
+     "referent_id": {
+      "type": "string",
+      "title": "Referent Id"
+     },
+     "invitation_token": {
+      "type": "string",
+      "title": "Invitation Token"
+     },
+     "expires_at": {
+      "type": "string",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "referent_id",
+     "invitation_token",
+     "expires_at"
+    ],
+    "title": "InviteOut"
+   },
+   "JoinCodeOut": {
+    "properties": {
+     "join_code": {
+      "type": "string",
+      "title": "Join Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "join_code"
+    ],
+    "title": "JoinCodeOut"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "pattern": "^[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9.\\-]{1,190}\\.[A-Za-z]{2,24}$",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "MfaChallengeOut": {
+    "properties": {
+     "mfa_token": {
+      "type": "string",
+      "title": "Mfa Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mfa_token"
+    ],
+    "title": "MfaChallengeOut"
+   },
+   "MfaIn": {
+    "properties": {
+     "mfa_token": {
+      "type": "string",
+      "maxLength": 2048,
+      "title": "Mfa Token"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 6,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "mfa_token",
+     "code"
+    ],
+    "title": "MfaIn"
+   },
+   "OkOut": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "OkOut"
+   },
+   "PowIn": {
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Challenge"
+     },
+     "counter": {
+      "type": "integer",
+      "maximum": 281474976710656.0,
+      "minimum": 0.0,
+      "title": "Counter"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "challenge",
+     "counter"
+    ],
+    "title": "PowIn"
+   },
+   "RefreshIn": {
+    "properties": {
+     "refresh_token": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Refresh Token"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "refresh_token"
+    ],
+    "title": "RefreshIn"
+   },
+   "StatsOut": {
+    "properties": {
+     "cases_by_status": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Cases By Status"
+     },
+     "cases_by_week": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Cases By Week"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cases_by_status",
+     "cases_by_week"
+    ],
+    "title": "StatsOut"
+   },
+   "StatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "in_review",
+       "awaiting_student",
+       "resolved",
+       "closed"
+      ],
+      "title": "Status"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn"
+   },
+   "StatusOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "StatusOut"
+   },
+   "StudentMessagesOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "envelopes": {
+      "items": {
+       "$ref": "#/components/schemas/EnvelopeOut"
+      },
+      "type": "array",
+      "title": "Envelopes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "envelopes"
+    ],
+    "title": "StudentMessagesOut"
+   },
+   "TokensOut": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "refresh_token": {
+      "type": "string",
+      "title": "Refresh Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "Bearer"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "refresh_token",
+     "expires_in"
+    ],
+    "title": "TokensOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

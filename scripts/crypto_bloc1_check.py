@@ -1,3 +1,13 @@
+"""MAQUETTE DE COMPORTEMENT, PAS DU CHIFFREMENT RÉEL.
+
+Ce script illustre les cinq refus que le Bloc 1 doit garantir (altération,
+contexte modifié, rejeu, troncature, mauvaise clé) avec de simples briques de
+la bibliothèque standard. Le chiffrement de flux et le découpage en blocs
+ci-dessous sont écrits à la main : ils ne doivent JAMAIS être utilisés dans
+l'application ni présentés comme son chiffrement (ADR-002, pas de cryptographie
+maison). L'implémentation réelle s'appuie sur libsodium ou sur le repli de
+l'ADR-013. Les tests ci-dessous servent de cahier des charges exécutable.
+"""
 import hashlib
 import hmac
 import os
@@ -136,6 +146,48 @@ class Bloc1NegativeTests(unittest.TestCase):
         env = encrypt_message(self.key, "CASE-01", "student->referent", 1, b"bonjour")
         with self.assertRaises(ValueError):
             decrypt_message(self.other_key, env, expected_seq=1)
+
+    def test_tampered_context_rejected(self) -> None:
+        for field, value in (
+            ("case_id", "CASE-02"),
+            ("direction", "referent->student"),
+            ("version", 2),
+        ):
+            env = encrypt_message(self.key, "CASE-01", "student->referent", 1, b"x")
+            env[field] = value
+            with self.assertRaises(ValueError, msg=field):
+                decrypt_message(self.key, env, expected_seq=1)
+
+    def test_tampered_nonce_rejected(self) -> None:
+        env = encrypt_message(self.key, "CASE-01", "student->referent", 1, b"x")
+        env["nonce"] = bytes([env["nonce"][0] ^ 1]) + env["nonce"][1:]
+        with self.assertRaises(ValueError):
+            decrypt_message(self.key, env, expected_seq=1)
+
+    def test_reordered_attachment_rejected(self) -> None:
+        file_key = os.urandom(32)
+        frames = encrypt_chunks(file_key, b"A" * 16 + b"B" * 16 + b"C" * 16)
+        frames[0], frames[1] = frames[1], frames[0]
+        with self.assertRaises(ValueError):
+            decrypt_chunks(file_key, frames)
+
+    def test_corrupted_attachment_rejected(self) -> None:
+        file_key = os.urandom(32)
+        frames = encrypt_chunks(file_key, b"A" * 32)
+        frames[0]["data"] = bytes([frames[0]["data"][0] ^ 1]) + frames[0]["data"][1:]
+        with self.assertRaises(ValueError):
+            decrypt_chunks(file_key, frames)
+
+    def test_attachment_wrong_key_rejected(self) -> None:
+        frames = encrypt_chunks(os.urandom(32), b"A" * 32)
+        with self.assertRaises(ValueError):
+            decrypt_chunks(os.urandom(32), frames)
+
+    def test_subkeys_are_domain_separated(self) -> None:
+        self.assertNotEqual(
+            derive_subkey(self.key, b"msg-mac"),
+            derive_subkey(self.key, b"msg-stream|x"),
+        )
 
 
 if __name__ == "__main__":

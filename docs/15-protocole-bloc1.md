@@ -17,8 +17,8 @@ Fournir un composant unique (`core/crypto`) permettant le chiffrement de bout en
 | Besoin | Opération de `CryptoFacade` |
 |---|---|
 | Clé du référent et sa vérification | `generateReferentKeyPair`, `fingerprint` |
-| Reçu de l'élève | `generateReceipt`, `receiptToWords`, `receiptFromWords` |
-| Accès au dossier sans compte | `deriveFromReceipt` (lookup_token et paire du dossier) |
+| Reçu de l'élève | `generateReceipt`, `receiptToDisplay`, `receiptFromDisplay` (26 caractères groupés, voir doc 16) |
+| Accès au dossier sans compte | `deriveFromReceipt` (identifiant du dossier, lookup_token et paire du dossier) |
 | Clés de conversation | `deriveSessionKeys` (une clé par sens) |
 | Messages | `encryptMessage`, `decryptMessage` |
 | Pièces jointes | `encryptAttachment`, `decryptAttachment` (liées au dossier) |
@@ -33,9 +33,9 @@ Chaque enveloppe lie la version, l'identifiant du dossier, le sens (`e2r` ou `r2
 Le premier travail du Bloc 1 est un test de faisabilité sur le téléphone de démo. En cas d'échec, on bascule sur une autre bibliothèque éprouvée sans changer le contrat. Voir l'ADR-013. Le script Python du dépôt est une maquette de comportement et ne peut pas servir de repli.
 
 ## 6. Tests négatifs obligatoires
-Altération (texte, nonce, contexte), rejeu, mauvaise clé, clé du mauvais sens, troncature, réordonnancement et altération de bloc pour les pièces jointes, dérivation déterministe du reçu, séparation des domaines. Squelette Dart : `mobile/test/crypto/crypto_negative_cases_test.dart`. Maquette exécutable : `python scripts/crypto_bloc1_check.py`.
+Altération (texte, nonce, contexte), rejeu, mauvaise clé, clé du mauvais sens, troncature, réordonnancement et altération de bloc pour les pièces jointes, dérivation déterministe du reçu, séparation des domaines. Tests Dart exécutés contre l'adaptateur `CryptographyFacade` : `mobile/test/crypto/crypto_negative_cases_test.dart` (29 tests). Maquette exécutable : `python scripts/crypto_bloc1_check.py`.
 
 ## 7. Limites connues v1
 - Pas de Double Ratchet ni de secret de transmission parfait en v1 (ADR-004).
 - Le reçu de 128 bits est indispensable pour rouvrir le dossier ; le perdre fait perdre l'accès.
-- Les tests Dart ne sont pas encore exécutables : il manque le `pubspec.yaml` et l'adaptateur.
+- L'adaptateur actuel est le repli de l'ADR-013 (paquet `cryptography`) ; le test de faisabilité de libsodium sur le téléphone de démonstration n'a pas été fait. Voir les écarts listés dans [16](16-livraison-blocs-2-3.md).

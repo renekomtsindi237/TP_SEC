@@ -17,7 +17,7 @@ enum Direction {
 }
 
 /// Paire de clés X25519. Les clés sont des Uint8List pour pouvoir être
-/// effacées (zéroïsées) après usage, ce qu'une List<int> ne garantit pas.
+/// effacées (zéroïsées) après usage, ce qu'une liste d'entiers ordinaire ne garantit pas.
 class KeyPairBytes {
   final Uint8List publicKey;
   final Uint8List secretKey;
@@ -29,13 +29,20 @@ class KeyPairBytes {
 /// Le lookup_token et la paire du dossier sont dérivés avec des contextes
 /// HKDF distincts ("lookup" et "ck-seed") : ils ne doivent jamais être égaux.
 class ReceiptMaterial {
+  /// Identifiant du dossier (UUID v4 dérivé), pour retrouver le dossier avec le seul reçu.
+  final String caseId;
+
   /// Preuve d'accès au dossier. Le serveur ne stocke que son SHA-256.
   final Uint8List lookupToken;
 
   /// Paire X25519 du dossier (CK), recalculable depuis le seul reçu.
   final KeyPairBytes caseKeyPair;
 
-  const ReceiptMaterial({required this.lookupToken, required this.caseKeyPair});
+  const ReceiptMaterial({
+    required this.caseId,
+    required this.lookupToken,
+    required this.caseKeyPair,
+  });
 }
 
 /// Clés de session par direction, dérivées par ECDH + HKDF.
@@ -101,17 +108,20 @@ abstract class CryptoFacade {
 
   /// Empreinte BLAKE2b-256 de la clé publique, affichée en 8 groupes de
   /// 4 caractères pour la vérification hors bande.
-  String fingerprint(Uint8List publicKey);
+  Future<String> fingerprint(Uint8List publicKey);
 
   /// Tire un reçu aléatoire de 128 bits (CSPRNG du système).
   Uint8List generateReceipt();
 
-  /// Représentation en 12 mots du reçu, et opération inverse.
-  List<String> receiptToWords(Uint8List receipt);
-  Uint8List receiptFromWords(List<String> words);
+  /// Représentation lisible du reçu (26 caractères base32 sans ambiguïté, par
+  /// groupes de 4) et opération inverse. Remplace les « 12 mots » du document 05 :
+  /// aucune liste de mots validée n'est disponible. Lève FormatException si invalide.
+  String receiptToDisplay(Uint8List receipt);
+  Uint8List receiptFromDisplay(String text);
 
-  /// Dérive lookup_token et paire du dossier. Déterministe : les mêmes 12 mots
-  /// donnent le même résultat, ce qui permet la récupération sur un autre appareil.
+  /// Dérive l'identifiant du dossier, le lookup_token et la paire du dossier.
+  /// Déterministe : le même reçu donne le même résultat, ce qui permet la
+  /// récupération sur un autre appareil avec le seul reçu.
   Future<ReceiptMaterial> deriveFromReceipt(Uint8List receipt);
 
   /// ECDH + HKDF avec le contexte du dossier. Les deux parties obtiennent
@@ -120,7 +130,6 @@ abstract class CryptoFacade {
     required String caseId,
     required Uint8List ownSecretKey,
     required Uint8List peerPublicKey,
-    required bool isStudent,
   });
 
   /// Chiffre un message après remplissage à un palier de taille.

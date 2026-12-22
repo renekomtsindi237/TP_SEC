@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app/app.dart';
 import 'app/app_controller.dart';
@@ -15,6 +16,7 @@ const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.exem
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = KeystoreSecureStore();
   final controller = AppController(
     store: store,

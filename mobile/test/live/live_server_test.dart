@@ -129,6 +129,7 @@ void main() {
     // 4. L'élève répond, puis retire son dossier ; le serveur ne le connaît plus
     await student.sendText('Merci');
     expect((await student.refresh()).messages.length, 4);
+    if (const bool.fromEnvironment("KEEP_CASE")) return; // laisse le dossier visible dans la console de démonstration
     await student.deleteRemote();
     expect(student.refresh(), throwsA(isA<CaseGoneException>()));
     h.close();

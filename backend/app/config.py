@@ -53,5 +53,6 @@ class Settings:
             admin_jwt_secret=need("SENTINELLE_ADMIN_JWT_SECRET"),
             server_secret=need("SENTINELLE_SERVER_SECRET"),
             pow_bits=int(os.environ.get("SENTINELLE_POW_BITS", "16")),
+            cases_per_hour_per_ip=int(os.environ.get("SENTINELLE_CASES_PER_HOUR", "3")),
             enable_docs=os.environ.get("SENTINELLE_ENABLE_DOCS", "0") == "1",
         )

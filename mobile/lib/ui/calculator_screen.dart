@@ -101,7 +101,7 @@ class _Key extends StatelessWidget {
           shape: const StadiumBorder(),
         ),
         onPressed: onTap,
-        child: Text(label, style: const TextStyle(fontSize: 28)),
+        child: label == '⌫' ? const Icon(Icons.backspace_outlined, size: 28) : Text(label, style: const TextStyle(fontSize: 28)),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,8 @@ class VaultGuard extends StatefulWidget {
 
 class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   Timer? _idle;
+  Timer? _veilTimer;
+  bool _veil = false;
   final List<DateTime> _taps = [];
 
   @override
@@ -30,12 +33,20 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _idle?.cancel();
+    _veilTimer?.cancel();
     super.dispose();
   }
 
   void _resetIdle() {
     _idle?.cancel();
     _idle = Timer(widget.controller.inactivity, widget.controller.lock);
+    // Voile de confidentialité : floute l'écran après une courte pause, avant le verrouillage complet.
+    _veilTimer?.cancel();
+    if (_veil) setState(() => _veil = false);
+    final veilAfter = widget.controller.inactivity ~/ 3;
+    _veilTimer = Timer(veilAfter, () {
+      if (mounted) setState(() => _veil = true);
+    });
   }
 
   @override
@@ -56,7 +67,22 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(onPointerDown: _onPointer, child: widget.child);
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: _onPointer,
+        child: Stack(children: [
+          widget.child,
+          if (_veil)
+            Positioned.fill(
+              child: ClipRect(
+                child: BackdropFilter(
+                  key: const Key('privacy-veil'),
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: const ColoredBox(color: Color(0xCC0F1B24)),
+                ),
+              ),
+            ),
+        ]),
+      );
 }
 
 /// Bouton « Quitter vite », présent dans chaque barre d'application du coffre.

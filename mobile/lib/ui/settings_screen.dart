@@ -20,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final c = AppScope.of(context);
+    _disguise = c.disguise;
     c.access.wipeAfter.then((v) => mounted ? setState(() => _wipeAfter = v) : null);
     c.access.hasDuressCode.then((v) => mounted ? setState(() => _hasDuress = v) : null);
   }
@@ -30,7 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
-        content: TextField(key: const Key('dialog-code'), controller: ctl, obscureText: true, keyboardType: TextInputType.number, maxLength: 8, autocorrect: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: InputDecoration(hintText: hint ?? '4 à 8 chiffres')),
+        content: TextField(key: const Key('dialog-code'), controller: ctl, obscureText: true, keyboardType: TextInputType.number, maxLength: 8, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: InputDecoration(hintText: hint ?? '4 à 8 chiffres')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           FilledButton(key: const Key('dialog-ok'), onPressed: () => Navigator.pop(dialogContext, ctl.text), child: const Text('Enregistrer')),
@@ -112,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           groupValue: _disguise,
           onChanged: (d) async {
             if (d == null) return;
-            await c.bridge.setDisguise(d);
+            await c.setDisguise(d);
             setState(() => _disguise = d);
           },
           child: Column(children: [

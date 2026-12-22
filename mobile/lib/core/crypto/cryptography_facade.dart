@@ -49,6 +49,9 @@ class CryptographyFacade implements CryptoFacade {
   @override
   Future<KeyPairBytes> generateReferentKeyPair() => _pairFromSeed(_bytes(32));
 
+  /// Reconstruit une paire X25519 à partir de sa clé privée (essais d'interopérabilité, console de démonstration).
+  Future<KeyPairBytes> keyPairFromSecret(Uint8List secret) => _pairFromSeed(secret);
+
   @override
   Future<String> fingerprint(Uint8List publicKey) async {
     final hash = await _blake.hash(publicKey);

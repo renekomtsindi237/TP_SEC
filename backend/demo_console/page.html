@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console référent — démonstration</title>
+<style>
+:root{--bg:#0f1419;--panel:#171e26;--panel2:#1d2630;--line:#2a3542;--txt:#e8edf2;--dim:#8fa0b3;--acc:#5eead4;--acc2:#2dd4bf;--warn:#fbbf24;--bad:#f87171;--ok:#86efac;--r:14px}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#141b23,#0f1419)}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2dd4bf,#0ea5e9);display:grid;place-items:center;color:#06231f;font-weight:800}
+h1{font-size:17px;margin:0}small,.dim{color:var(--dim)}nav{margin-left:auto;display:flex;gap:6px}
+nav button,.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+nav button.on,.btn.pri{background:var(--acc2);color:#04211d;border-color:var(--acc2);font-weight:600}.btn:disabled{opacity:.5}
+.banner{margin:16px 24px 0;padding:10px 14px;border-radius:var(--r);background:#2a2412;border:1px solid #5a4a14;color:#f5d98a;font-size:13px}
+main{display:grid;grid-template-columns:340px 1fr;gap:18px;padding:18px 24px;height:calc(100vh - 140px)}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.card{padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}.card:hover,.card.on{background:var(--panel2)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.id{font-family:Consolas,monospace;font-size:12px;color:var(--dim)}
+.pill{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.new{color:var(--warn);border-color:#6b5514}.in_review{color:#7dd3fc;border-color:#1e4c66}.awaiting_student{color:#c4b5fd;border-color:#4a3a85}.resolved{color:var(--ok);border-color:#2a5b3a}.closed{color:var(--dim)}
+.prev{color:var(--dim);font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{display:flex;flex-direction:column;height:100%}.thread{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:72%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+.msg.e2r{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.r2e{align-self:flex-end;background:#0f3d38;border:1px solid #1b6a60;border-bottom-right-radius:4px}
+.msg time{display:block;font-size:11px;color:var(--dim);margin-top:4px}.msg img{max-width:100%;border-radius:10px;display:block}
+.bar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}input,textarea,select{background:#0f1419;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+.bar textarea{flex:1;resize:none;height:44px}.head{padding:14px 18px;border-bottom:1px solid var(--line)}.empty{margin:auto;color:var(--dim);text-align:center;padding:40px}
+.admin{display:none;padding:18px 24px;gap:18px;grid-template-columns:1fr 1fr}.admin .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto;max-height:calc(100vh - 150px)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.mono{font-family:Consolas,monospace}
+.bars{display:flex;gap:8px;align-items:flex-end;height:90px}.bars div{flex:1;background:linear-gradient(var(--acc),var(--acc2));border-radius:6px 6px 0 0;min-height:3px;position:relative}
+.code{font:700 22px Consolas,monospace;letter-spacing:2px;color:var(--acc)}.fp{font:14px Consolas,monospace;color:var(--warn)}
+</style></head><body>
+<header><div class="logo">S</div><div><h1>Console référent <small>· démonstration</small></h1><small id="est"></small></div>
+<nav><button id="t1" class="on" onclick="tab(1)">Dossiers</button><button id="t2" onclick="tab(2)">Administration</button></nav></header>
+<div class="banner">Démonstration : cette console détient la clé privée du référent de test (le vrai espace référent est le Bloc 4). Le serveur, lui, ne voit que du chiffré.</div>
+<main id="m1"><div class="col" id="list"></div><div class="col" id="det"><div class="empty">Choisis un dossier.</div></div></main>
+<section class="admin" id="m2">
+ <div class="box"><h3>Établissements</h3><div id="ests"></div><div class="row" style="margin-top:12px"><input id="newest" placeholder="Nom du nouvel établissement" style="flex:1"><button class="btn pri" onclick="createEst()">Créer</button></div><div id="created" class="dim" style="margin-top:10px"></div>
+ <h3 style="margin-top:22px">Dossiers par statut</h3><div id="stats"></div></div>
+ <div class="box"><h3>Journal d'audit <small id="chain"></small></h3><table id="audit"></table></div>
+</section>
+<script>
+const $=s=>document.querySelector(s),S={new:'Nouveau',in_review:'En cours',awaiting_student:'Attente élève',resolved:'Résolu',closed:'Clos'};
+let cur=null,timer=null;
+const j=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()};
+const post=(u,b)=>j(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hh=iso=>new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+function tab(n){$('#m1').style.display=n==1?'grid':'none';$('#m2').style.display=n==2?'grid':'none';$('#t1').className=n==1?'on':'';$('#t2').className=n==2?'on':'';if(n==2)adm()}
+async function info(){const i=await j('/api/info');$('#est').innerHTML=esc(i.establishment)+' · code <b class="mono">'+esc(i.join_code)+'</b> · empreinte <span class="fp">'+esc(i.fingerprint)+'</span>'}
+async function load(){try{const l=await j('/api/cases');$('#list').innerHTML=l.length?l.map(c=>`<div class="card ${c.case_id==cur?'on':''}" onclick="open_('${c.case_id}')"><div class="row"><span class="id">${c.case_id.slice(0,8)}…</span><span class="pill ${c.status}">${S[c.status]||c.status}</span></div><div class="prev">${esc(c.preview)}</div><div class="id">${c.message_count} message(s) · ${hh(c.updated_at)}</div></div>`).join(''):'<div class="empty">Aucun signalement pour l\'instant.<br>Envoie-en un depuis l\'application.</div>'}catch(e){$('#list').innerHTML='<div class="empty">Serveur injoignable…</div>'}}
+async function open_(id){cur=id;const d=await j('/api/cases/'+id);
+ const msgs=d.messages.map(m=>{let b;if(m.kind=='text')b=esc(m.text);else if(m.kind=='file'){const u=`/api/cases/${id}/blob/${m.blob}`;b=m.mime.startsWith('image/')?`<img src="${u}" alt="">`:`<a href="${u}" style="color:var(--acc)">📎 ${esc(m.name||m.mime)} (${m.size} o)</a>`}else b='<i class="dim">Message illisible (authentification échouée)</i>';
+  return `<div class="msg ${m.direction}">${b}<time>${m.direction=='e2r'?'Élève':'Référent'} · ${hh(m.at)}</time></div>`}).join('');
+ $('#det').innerHTML=`<div class="detail"><div class="head row"><div><b>Dossier</b> <span class="id">${id}</span></div><select id="st" onchange="setSt(this.value)">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k==d.status?'selected':''}>${v}</option>`).join('')}</select></div><div class="thread" id="th">${msgs}</div><div class="bar"><textarea id="rep" placeholder="Répondre à l'élève (chiffré de bout en bout)…"></textarea><button class="btn pri" onclick="send()">Envoyer</button></div></div>`;
+ const th=$('#th');th.scrollTop=th.scrollHeight;load()}
+async function send(){const t=$('#rep').value.trim();if(!t)return;await post(`/api/cases/${cur}/reply`,{text:t});open_(cur)}
+async function setSt(s){await post(`/api/cases/${cur}/status`,{status:s});load()}
+async function adm(){const o=await j('/api/admin/overview');
+ $('#ests').innerHTML='<table><tr><th>Nom</th><th>Réf.</th><th></th></tr>'+o.establishments.map(e=>`<tr><td>${esc(e.name)}</td><td>${e.referent_count}</td><td><button class="btn" onclick="rot('${e.id}')">Nouveau code</button></td></tr>`).join('')+'</table>';
+ const c=o.stats.cases_by_status,mx=Math.max(1,...Object.values(c));
+ $('#stats').innerHTML='<div class="bars">'+Object.keys(S).map(k=>`<div style="height:${(c[k]||0)/mx*100}%" title="${S[k]}"></div>`).join('')+'</div><div class="row dim" style="font-size:11px">'+Object.keys(S).map(k=>`<span>${S[k]} ${c[k]||0}</span>`).join('')+'</div>';
+ $('#chain').innerHTML=o.audit.chain_valid?'<span class="pill resolved">chaîne intègre</span>':'<span class="pill new">chaîne rompue</span>';
+ $('#audit').innerHTML='<tr><th>#</th><th>Quand</th><th>Qui</th><th>Action</th></tr>'+o.audit.items.map(a=>`<tr><td>${a.id}</td><td>${hh(a.at)}</td><td class="mono">${esc(a.actor).slice(0,12)}</td><td>${esc(a.action)}</td></tr>`).join('')}
+async function createEst(){const n=$('#newest').value.trim();if(n.length<2)return;const r=await post('/api/admin/establishments',{name:n});$('#created').innerHTML='Code d\'établissement (affiché une fois) : <span class="code">'+esc(r.join_code)+'</span>';$('#newest').value='';adm()}
+async function rot(id){const r=await post(`/api/admin/establishments/${id}/rotate`);$('#created').innerHTML='Nouveau code : <span class="code">'+esc(r.join_code)+'</span>'}
+info();load();tab(1);setInterval(()=>{if(document.visibilityState=='visible'){load()}},4000);
+</script></body></html>

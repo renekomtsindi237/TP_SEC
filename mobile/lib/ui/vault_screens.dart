@@ -43,11 +43,24 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Future<bool>? _has;
+  bool _showTips = false;
+  static const _kTips = 'ui.tips_seen';
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _has = AppScope.of(context).service.hasCase;
+    final c = AppScope.of(context);
+    _has = c.service.hasCase;
+    if (!c.decoy) {
+      c.store.read(_kTips).then((v) {
+        if (mounted && v == null) setState(() => _showTips = true);
+      });
+    }
+  }
+
+  Future<void> _dismissTips() async {
+    await AppScope.of(context).store.write(_kTips, '1');
+    if (mounted) setState(() => _showTips = false);
   }
 
   void _go(Widget screen) =>
@@ -68,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Text('Vous n\'êtes pas seul(e).', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Tokens.ink)),
             const SizedBox(height: 8),
             const Text('Ce que vous écrivez ici est chiffré sur votre téléphone. Seule la personne référente de votre établissement peut le lire.'),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             if (!has) ...[
               _Tile(key: const Key('home-new'), icon: Icons.edit_note_rounded, title: 'Faire un signalement', subtitle: 'Texte, voix, photo ou vidéo. Vous pouvez rester anonyme.', onTap: () => _go(const NewReportScreen())),
               _Tile(key: const Key('home-restore'), icon: Icons.key_rounded, title: 'J\'ai déjà un reçu', subtitle: 'Retrouver un dossier sur ce téléphone.', onTap: () => _go(const RestoreScreen())),
@@ -76,6 +89,26 @@ class _HomeScreenState extends State<HomeScreen> {
               _Tile(key: const Key('home-case'), icon: Icons.forum_rounded, title: 'Mon dossier', subtitle: 'Lire les réponses et écrire.', onTap: () => _go(const ConversationScreen())),
             _Tile(key: const Key('home-help'), icon: Icons.help_outline_rounded, title: 'Que protège cette application ?', subtitle: 'Ce qu\'elle fait, et ce qu\'elle ne fait pas.', onTap: () => _go(const HelpScreen())),
             _Tile(key: const Key('home-settings'), icon: Icons.tune_rounded, title: 'Réglages et effacement', subtitle: 'Code, apparence, effacer les traces.', onTap: () => _go(const SettingsScreen())),
+            const SizedBox(height: 4),
+            if (_showTips)
+              Card(
+                key: const Key('tips'),
+                color: const Color(0xFFE6F4F1),
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Trois choses à savoir', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    const Text('1. Pour quitter tout de suite : touchez ✕ ou appuyez trois fois en haut de l\'écran.'),
+                    const SizedBox(height: 4),
+                    const Text('2. Pour revenir : tapez votre code, puis « = ».'),
+                    const SizedBox(height: 4),
+                    const Text('3. Après l\'envoi, notez votre reçu : sans lui, personne ne peut retrouver votre dossier.'),
+                    Align(alignment: Alignment.centerRight, child: TextButton(key: const Key('tips-ok'), onPressed: _dismissTips, child: const Text('Compris'))),
+                  ]),
+                ),
+              ),
           ]);
         },
       ),
@@ -215,11 +248,11 @@ class _NewReportScreenState extends State<NewReportScreen> {
         if (check == null) ...[
           const Text('Code de l\'établissement', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Affiché dans votre établissement')),
+          TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Affiché dans votre établissement')),
           const SizedBox(height: 20),
           const Text('Que s\'est-il passé ?', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          TextField(key: const Key('report-text'), controller: _text, minLines: 5, maxLines: 10, maxLength: 4000, autocorrect: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: const InputDecoration(hintText: 'Écrivez avec vos mots. Vous pouvez ne pas donner votre nom.')),
+          TextField(key: const Key('report-text'), controller: _text, minLines: 5, maxLines: 10, maxLength: 4000, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: const InputDecoration(hintText: 'Écrivez avec vos mots. Vous pouvez ne pas donner votre nom.')),
           const SizedBox(height: 8),
           AttachmentBar(onAdd: (a) => setState(() => _files.add(a))),
           for (var i = 0; i < _files.length; i++)
@@ -313,9 +346,9 @@ class _RestoreScreenState extends State<RestoreScreen> {
     return Scaffold(
       appBar: vaultBar(context, 'Retrouver mon dossier'),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(key: const Key('restore-receipt'), controller: _receipt, textCapitalization: TextCapitalization.characters, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Reçu')),
+        TextField(key: const Key('restore-receipt'), controller: _receipt, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Reçu')),
         const SizedBox(height: 12),
-        TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Code de l\'établissement')),
+        TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Code de l\'établissement')),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, key: const Key('error'), style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 20),
         _busy ? const Center(child: CircularProgressIndicator()) : FilledButton(key: const Key('restore-go'), onPressed: _restore, child: const Text('Retrouver')),
@@ -423,12 +456,15 @@ class _ConversationScreenState extends State<ConversationScreen> {
   Widget build(BuildContext context) {
     final conv = _conv;
     return Scaffold(
-      appBar: vaultBar(context, 'Mon dossier', actions: [
-        if (conv != null) Padding(padding: const EdgeInsets.only(right: 4), child: Chip(key: const Key('status'), label: Text(_statusLabels[conv.status] ?? conv.status))),
-      ]),
+      appBar: vaultBar(context, 'Mon dossier'),
       body: _gone
           ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Ce dossier n\'existe plus. Vous pouvez effacer les traces dans les réglages.', key: Key('gone'), textAlign: TextAlign.center)))
           : Column(children: [
+              if (conv != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Align(alignment: Alignment.centerLeft, child: Chip(key: const Key('status'), avatar: const Icon(Icons.info_outline_rounded, size: 18), label: Text(_statusLabels[conv.status] ?? conv.status))),
+                ),
               Expanded(
                 child: conv == null
                     ? const Center(child: CircularProgressIndicator())
@@ -442,7 +478,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     child: Column(children: [
                       Align(alignment: Alignment.centerLeft, child: AttachmentBar(onAdd: (a) => _do(() => AppScope.of(context).service.sendFile(a)))),
                       Row(children: [
-                        Expanded(child: TextField(key: const Key('compose'), controller: _input, minLines: 1, maxLines: 4, autocorrect: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: const InputDecoration(hintText: 'Votre message'))),
+                        Expanded(child: TextField(key: const Key('compose'), controller: _input, minLines: 1, maxLines: 4, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, enableInteractiveSelection: false, decoration: const InputDecoration(hintText: 'Votre message'))),
                         const SizedBox(width: 8),
                         IconButton.filled(key: const Key('send'), onPressed: _sending ? null : _sendText, icon: const Icon(Icons.send_rounded)),
                       ]),
@@ -502,7 +538,7 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: vaultBar(context, 'Que protège cette application ?'),
+      appBar: vaultBar(context, 'Aide'),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         const Text('En termes simples.', style: TextStyle(fontSize: 16)),
         _h('Ce qu\'elle protège'),

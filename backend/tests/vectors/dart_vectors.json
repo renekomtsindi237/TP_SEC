@@ -1,0 +1,23 @@
+{
+ "receipt_hex": "303132333435363738393a3b3c3d3e3f",
+ "referent_secret_hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+ "referent_public_hex": "493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d",
+ "case_id": "26af57eb-cdea-4460-87ca-b5757d61e614",
+ "client_public_hex": "6260752625e53bf4a6a78aa907357294abe7ded18f19439534e8b5c469e12f2d",
+ "key_e2r_hex": "b73366d501f80c596283f25ffc7e4eea0e97c7c520f1e01bc728eba90c4730ef",
+ "key_r2e_hex": "da984b86179ed4193c523a044d52eea207c96bcdb5f0b29535e99a6b0a9ec231",
+ "fingerprint": "E9E4 CE81 43F5 EDE7 C6BE B10C 71F0 E84B",
+ "message": {
+  "version": 1,
+  "direction": "e2r",
+  "seq": 0,
+  "nonce": "1br5cEPC3CJpZW22YlcUEc8pt0_u0UFk",
+  "ciphertext": "HhxNfplhlS_xZsqKs8LFK0FlCy-sPFMcQLZk8YDyw1zxtqeqQmkSENQNBvAQSpjvXiAu6DUSumWE7bLxCFfEVbiaKBJnNAEFg__zKsufzQum76qQBwoSNYtC_x5JapmjEp0dedjhG_gDcfRd8R2H0m9xCS5ZRZJgAjlUDgY5gQ5ka8mQtE4VU_aU9Y_w8wyQ82u6I0EZ8WEgdj5eR044QdIJFcMR-I-Heh2upOIYyMJzOBTmWrTCa9_Afvfm8mteW-ys2VitBf_LZMeebUewXyNcmxtj8YRpnIWlYEJmaBMjLw1QBHiRgK2UkaMBRMwEs1JRs29vHu4frfgA1S-fq6rNJa8np_5KKUPIbDFsw-IOlYurdwTjC-64tgk-jiO_ev1G9WBUvvLMzOV7mgOCHshbSUEEo5lnmAQvuu89FmZACCTqOVa-_z1XajAqe9Kp2IcOKwwEnbJt9wJwaU5s4VzhYUF4O_PxNA_d4ktIQM1XMtVaw1Jww9eOo6L-g2_E-a8zEiwLccAOevrIiWvBT42pwxd35jH4pOh06hjeGtQnxTKA_vBplvdKLXkFEEG9MQJQoDK7frgwAbwgRU0dvKIXeZUkjDu8Y6o1pbHql4cJnL42ekhuDiVXHNMRTGFoxqCU1Ugl4sY6NZijUADyjT6xk46Ahfs5q2XuDfqEiiVJXUpvwJiwq0mJiH56HIaX",
+  "plaintext": "{\"v\":1,\"t\":\"text\",\"body\":\"Bonjour éàü ☂\"}"
+ },
+ "attachment": {
+  "file_key_hex": "d1429dd5856d6654ad2f68c9a4e7c689c399b3d68d676f8c36fd0ce5afcabd56",
+  "blob_b64": "AXXkXEzd9Dczwam6QqG0KhSMfvwAAABQynGj9WFpj4wez74tzpTRYbgkN3mlvVH1n9iLenFhmsy99oQ-ebuG5lDVInW-7YNnlenoDOkue0vbXT4j8HeiTAAAWOpo8Zt7yZX0xxhOKokAAABQ5EfwcjEYjVSkYZYzVzVXaaOQZQtNpptj66TnSC_phemoevDhSVrLy1ACsTVtXU29cIjHLMvxcVaw6csUlMVizzIeERHq8k0WM7JYtHl3B0UAAABQy9tcgVf_tYv8bvhYsX5WL0QKdgmFR1cML7sfqBqk_dMyZUWLFTpuOsIgnj9zUz33TQx5oacxNd7drv7F-RAUl5kOk4Bnc7RQ6a5RI4HRsS4AAAAY-COEiMIjry-XAmxSrUtzajT40pm7kImZ",
+  "plain_hex": "00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71"
+ }
+}

@@ -1,0 +1,35 @@
+# Environnement de démonstration complet (serveur + console du référent/administrateur).
+#   docker compose up -d --build        puis ouvrir http://localhost:8080
+# L'application mobile (BlueStacks) joint le serveur sur http://<IP de l'hôte>:8000.
+# DÉMONSTRATION : ne jamais utiliser tel quel en production (secrets en volume, clé du référent en clair).
+name: sentinelle
+services:
+  api:
+    build: ./backend
+    ports: ["0.0.0.0:8000:8000"]
+    volumes: ["data:/data"]
+    environment:
+      SENTINELLE_POW_BITS: "12"
+      SENTINELLE_ENABLE_DOCS: "0"
+      SENTINELLE_CASES_PER_HOUR: "100"   # démo : plafond relevé (3 par heure par défaut)
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  console:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.console
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["data:/data:ro"]
+    environment:
+      API_URL: http://api:8000
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  data:

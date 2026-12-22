@@ -30,6 +30,8 @@ class AppController extends ChangeNotifier {
   final Duration inactivity;
 
   Phase phase = Phase.calculator;
+  Disguise disguise = Disguise.calculator;
+  static const kDisguise = 'ui.disguise';
   bool decoy = false;
   final ConversationService _decoy = DecoyConversationService();
 
@@ -37,6 +39,16 @@ class AppController extends ChangeNotifier {
 
   Future<void> init() async {
     phase = await access.isConfigured ? Phase.calculator : Phase.setup;
+    final saved = await store.read(kDisguise);
+    disguise = Disguise.values.firstWhere((d) => d.name == saved, orElse: () => Disguise.calculator);
+    notifyListeners();
+  }
+
+  /// Change l'apparence : icône et nom dans le lanceur (Android) et écran d'accueil.
+  Future<void> setDisguise(Disguise d) async {
+    await bridge.setDisguise(d);
+    await store.write(kDisguise, d.name);
+    disguise = d;
     notifyListeners();
   }
 

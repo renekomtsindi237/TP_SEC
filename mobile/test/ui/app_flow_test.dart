@@ -81,11 +81,11 @@ void main() {
       await pumpApp(t, h);
       await unlock(t);
       await tapKey(t, 'home-help');
-      expect(find.text('Que protège cette application ?'), findsWidgets);
+      expect(find.text('Aide'), findsOneWidget);
       await tapKey(t, 'quick-exit');
       expect(h.controller.phase, Phase.calculator);
       expect(find.byKey(const Key('display')), findsOneWidget);
-      expect(find.text('Que protège cette application ?'), findsNothing);
+      expect(find.text('Aide'), findsNothing);
     });
 
     testWidgets('triple appui en haut de l\'écran', (t) async {

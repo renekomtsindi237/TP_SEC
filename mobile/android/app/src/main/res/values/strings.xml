@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calculatrice</string>
+    <string name="alias_notes">Notes</string>
+    <string name="alias_weather">Météo</string>
+</resources>

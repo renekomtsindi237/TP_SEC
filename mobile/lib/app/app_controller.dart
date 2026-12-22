@@ -1,0 +1,87 @@
+// État global : calculatrice (verrouillé) ou coffre (réel ou leurre). Un seul endroit décide
+// de ce qui est visible ; verrouiller remplace l'écran racine, ce qui détruit toute la pile du coffre.
+
+import 'package:flutter/foundation.dart';
+
+import '../core/storage/secure_store.dart';
+import '../domain/access_control.dart';
+import '../domain/conversation_service.dart';
+import '../domain/eraser.dart';
+import '../platform/media_picker.dart';
+import '../platform/platform_bridge.dart';
+
+enum Phase { setup, calculator, vault }
+
+class AppController extends ChangeNotifier {
+  AppController({
+    required this.store,
+    required this.access,
+    required this.realService,
+    required this.media,
+    required this.bridge,
+    this.inactivity = const Duration(seconds: 60),
+  });
+
+  final SecureStore store;
+  final AccessControl access;
+  final ConversationService realService;
+  final MediaPicker media;
+  final PlatformBridge bridge;
+  final Duration inactivity;
+
+  Phase phase = Phase.calculator;
+  bool decoy = false;
+  final ConversationService _decoy = DecoyConversationService();
+
+  ConversationService get service => decoy ? _decoy : realService;
+
+  Future<void> init() async {
+    phase = await access.isConfigured ? Phase.calculator : Phase.setup;
+    notifyListeners();
+  }
+
+  Future<void> completeSetup(String code) async {
+    await access.setCode(code);
+    phase = Phase.calculator;
+    notifyListeners();
+  }
+
+  /// Appelé quand l'utilisateur appuie sur « = ». Renvoie true si le coffre s'est ouvert.
+  Future<bool> tryUnlock(String expression) async {
+    final outcome = await access.attempt(expression, onWipe: _wipe);
+    switch (outcome) {
+      case AccessOutcome.real:
+        decoy = false;
+        phase = Phase.vault;
+      case AccessOutcome.duress:
+        decoy = true;
+        phase = Phase.vault;
+      case AccessOutcome.wiped:
+        phase = Phase.setup;
+      case AccessOutcome.none:
+      case AccessOutcome.locked:
+        return false;
+    }
+    notifyListeners();
+    return outcome != AccessOutcome.wiped;
+  }
+
+  /// Sortie rapide : vide la mémoire et revient à la calculatrice (< 300 ms, aucune attente réseau).
+  void lock() {
+    if (phase != Phase.vault) return;
+    realService.close();
+    decoy = false;
+    phase = Phase.calculator;
+    notifyListeners();
+  }
+
+  Future<void> _wipe() => Eraser(store, realService).eraseAll();
+
+  /// Effacement total demandé par l'utilisateur.
+  Future<void> eraseEverything({bool removeRemote = false}) async {
+    await Eraser(store, realService).eraseAll(removeRemote: removeRemote);
+    decoy = false;
+    phase = Phase.setup;
+    notifyListeners();
+  }
+}

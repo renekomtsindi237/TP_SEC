@@ -39,3 +39,8 @@ Altération (texte, nonce, contexte), rejeu, mauvaise clé, clé du mauvais sens
 - Pas de Double Ratchet ni de secret de transmission parfait en v1 (ADR-004).
 - Le reçu de 128 bits est indispensable pour rouvrir le dossier ; le perdre fait perdre l'accès.
 - Les tests Dart ne sont pas encore exécutables : il manque le `pubspec.yaml` et l'adaptateur.
+
+## Matrice de traçabilité (Bloc 1)
+- Contrat : `mobile/lib/core/crypto/crypto_facade.dart` (`Direction`, `ReceiptMaterial`, `SessionKeys`, `EnvelopeContext`, `EncryptedAttachment`, `CryptoVerificationException`).
+- Tests Dart : `mobile/test/crypto/crypto_negative_cases_test.dart` (14 cas en `skip` tant que `pubspec.yaml` et l'adaptateur `libsodium` / repli ADR-013 ne sont pas branchés).
+- Maquette logique : `scripts/crypto_bloc1_check.py` (11 tests OK dans `.venv`, comportement uniquement, pas de chiffrement réel).

@@ -9,6 +9,7 @@ import '../domain/conversation_service.dart';
 import '../domain/eraser.dart';
 import '../platform/media_picker.dart';
 import '../platform/platform_bridge.dart';
+import '../platform/temp_media.dart';
 
 enum Phase { setup, calculator, vault }
 
@@ -38,6 +39,7 @@ class AppController extends ChangeNotifier {
   ConversationService get service => decoy ? _decoy : realService;
 
   Future<void> init() async {
+    TempMedia.purge(); // sans attendre : ne doit jamais retarder le démarrage
     phase = await access.isConfigured ? Phase.calculator : Phase.setup;
     final saved = await store.read(kDisguise);
     disguise = Disguise.values.firstWhere((d) => d.name == saved, orElse: () => Disguise.calculator);
@@ -78,10 +80,26 @@ class AppController extends ChangeNotifier {
     return outcome != AccessOutcome.wiped;
   }
 
+  int _external = 0;
+
+  /// Vrai pendant qu'un écran système (galerie, sélecteur de fichiers, permission micro) est ouvert à la
+  /// demande de l'utilisateur : l'application passe alors en pause sans que ce soit une fuite.
+  bool get externalActive => _external > 0;
+
+  Future<T> external<T>(Future<T> Function() action) async {
+    _external++;
+    try {
+      return await action();
+    } finally {
+      _external--;
+    }
+  }
+
   /// Sortie rapide : vide la mémoire et revient à la calculatrice (< 300 ms, aucune attente réseau).
   void lock() {
     if (phase != Phase.vault) return;
     realService.close();
+    TempMedia.purge();
     decoy = false;
     phase = Phase.calculator;
     notifyListeners();

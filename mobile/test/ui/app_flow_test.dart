@@ -253,6 +253,48 @@ void main() {
       expect(find.byKey(const Key('opened-image')), findsOneWidget);
     });
 
+    testWidgets('document texte envoyé : ouvert et lisible dans l\'application', (t) async {
+      final h = await withCase(t);
+      h.media.document = Attachment(bytes: Uint8List.fromList(utf8.encode('Liste des faits :\n- 12 mars, couloir')), mime: 'text/plain', name: 'faits.txt');
+      await tapKey(t, 'home-case');
+      await tapKey(t, 'att-doc');
+      expect(find.textContaining('faits.txt'), findsOneWidget);
+      await tapKey(t, 'file-msg-1');
+      expect(find.byKey(const Key('opened-text')), findsOneWidget);
+      expect(find.textContaining('12 mars, couloir'), findsOneWidget);
+    });
+
+    testWidgets('document PDF envoyé : aucune copie hors de l\'application, explication affichée', (t) async {
+      final h = await withCase(t);
+      h.media.document = Attachment(bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 test')), mime: 'application/pdf', name: 'certificat.pdf');
+      await tapKey(t, 'home-case');
+      await tapKey(t, 'att-doc');
+      await tapKey(t, 'file-msg-1');
+      expect(find.byKey(const Key('opened-doc')), findsOneWidget);
+      expect(find.textContaining('aucune copie'), findsOneWidget);
+    });
+
+    testWidgets('message vocal : le lecteur s\'ouvre (ou signale proprement qu\'il ne peut pas lire)', (t) async {
+      final h = await withCase(t);
+      h.media.voice = Attachment(bytes: Uint8List.fromList(List.filled(300, 1)), mime: 'audio/mp4');
+      await tapKey(t, 'home-case');
+      await tapKey(t, 'att-voice');
+      await tapKey(t, 'att-voice');
+      await t.ensureVisible(find.byKey(const Key('file-msg-1')));
+      await t.tap(find.byKey(const Key('file-msg-1')));
+      await t.pump(const Duration(milliseconds: 300)); // le lecteur anime un indicateur tant qu'il charge
+      expect(find.byKey(const Key('opened-player')), findsOneWidget);
+    });
+
+    testWidgets('fichier trop volumineux : refusé avant l\'envoi', (t) async {
+      final h = await withCase(t);
+      h.media.document = Attachment(bytes: Uint8List(26 * 1024 * 1024), mime: 'application/zip', name: 'gros.zip');
+      await tapKey(t, 'home-case');
+      await tapKey(t, 'att-doc');
+      expect(find.text('Le fichier dépasse 25 Mo.'), findsOneWidget);
+      expect(find.byKey(const Key('file-msg-1')), findsNothing);
+    });
+
     testWidgets('message altéré par le serveur : jamais affiché comme contenu', (t) async {
       final h = await withCase(t);
       final id = h.server.cases.keys.single;

@@ -36,10 +36,28 @@ Si l'installation par adb échoue : glisser `mobile\build\app\outputs\flutter-ap
 | 7 | ✕ (sortie rapide) | Retour immédiat à la calculatrice | oui |
 | 8 | Réglages → apparence « Notes » | Écran Notes crédible, icône et nom du lanceur changés | oui |
 | 9 | Notes : taper `4721` dans Rechercher, valider | Le coffre s'ouvre ; un autre nombre = simple recherche | oui |
-| 10 | Pièce jointe photo, voix | Image lisible dans la console | non (sélecteur de fichiers de l'émulateur) |
+| 10 | Document texte (Document > Downloads) | Contenu lu dans l'application ; téléchargeable dans la console | oui |
+| 10b | Fichier son (.wav) | Lecteur dans l'application (0:03) ; lecteur dans la console | oui |
+| 10c | Photo, vidéo, voix (micro) | Image affichée, vidéo/audio lus | non (galerie et micro de l'émulateur vides) |
 | 11 | Récupération par reçu sur un autre appareil | Dossier retrouvé | non (couvert par les tests automatisés) |
 | 12 | Code de contrainte, effacement après N échecs, effacement total | Coffre leurre, remise à zéro | non (couvert par les tests automatisés) |
 | 13 | Console → Administration | Statistiques, journal, nouveau code (affiché une fois) | partiellement (API validée, page non parcourue à l'écran) |
+
+## 3 bis. Fichiers
+
+| Type | Envoi | Lecture dans l'application | Dans la console |
+|---|---|---|---|
+| Texte | oui (4000 caractères) | oui | oui |
+| Image | galerie | affichée | affichée |
+| Vidéo | galerie, 2 min | lecteur | lecteur |
+| Voix, fichier audio | micro ou document | lecteur | lecteur |
+| Document texte, CSV, JSON | sélecteur de fichiers | affiché | téléchargement |
+| PDF, Word, Excel, archives… | sélecteur de fichiers | **non affiché** (aucune copie hors de l'application) | téléchargement |
+
+- Limite : 25 Mo par fichier (refus avant l'envoi).
+- Le lecteur Android ne lit pas la mémoire : le fichier déchiffré est écrit dans le cache privé de l'application, supprimé à la fermeture du lecteur, au verrouillage et au démarrage.
+- Pendant qu'un écran système est ouvert (galerie, fichiers, permission micro), le verrouillage automatique à la mise en pause est suspendu ; sinon l'application se verrouillait et perdait la pièce jointe. Il reprend dès le retour.
+- Le référent ne peut pas encore envoyer de fichier à l'élève : l'API Bloc 3 n'a pas de dépôt de pièce jointe côté référent.
 
 ## 4. Format téléphone
 

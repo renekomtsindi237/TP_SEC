@@ -51,6 +51,7 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.controller.externalActive) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.hidden) {
       widget.controller.lock();
     }

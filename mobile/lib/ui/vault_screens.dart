@@ -6,6 +6,7 @@ import '../app/app_controller.dart';
 import '../core/payload.dart';
 import '../domain/conversation_service.dart';
 import 'guard.dart';
+import 'media_viewer.dart';
 import 'scope.dart';
 import 'settings_screen.dart';
 import 'theme.dart';
@@ -151,7 +152,8 @@ class _AttachmentBarState extends State<AttachmentBar> {
 
   Future<void> _run(Future<Attachment?> Function() pick) async {
     try {
-      final a = await pick();
+      final a = await AppScope.of(context).external(pick);
+      if (a != null && a.bytes.length > 25 * 1024 * 1024) throw ArgumentError('Le fichier dépasse 25 Mo.');
       if (a != null) widget.onAdd(a);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -161,7 +163,7 @@ class _AttachmentBarState extends State<AttachmentBar> {
   Future<void> _toggleRecord() async {
     final media = AppScope.of(context).media;
     if (!_recording) {
-      final ok = await media.startRecording();
+      final ok = await AppScope.of(context).external(media.startRecording);
       if (mounted) setState(() => _recording = ok);
       return;
     }
@@ -175,6 +177,7 @@ class _AttachmentBarState extends State<AttachmentBar> {
     return Wrap(spacing: 8, children: [
       ActionChip(key: const Key('att-photo'), avatar: const Icon(Icons.image_rounded, size: 18), label: const Text('Photo'), onPressed: () => _run(media.pickImage)),
       ActionChip(key: const Key('att-video'), avatar: const Icon(Icons.videocam_rounded, size: 18), label: const Text('Vidéo'), onPressed: () => _run(media.pickVideo)),
+      ActionChip(key: const Key('att-doc'), avatar: const Icon(Icons.description_rounded, size: 18), label: const Text('Document'), onPressed: () => _run(media.pickDocument)),
       ActionChip(
         key: const Key('att-voice'),
         avatar: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_rounded, size: 18, color: _recording ? Colors.red : null),
@@ -260,7 +263,7 @@ class _NewReportScreenState extends State<NewReportScreen> {
               key: Key('file-$i'),
               dense: true,
               leading: const Icon(Icons.attach_file_rounded),
-              title: Text('${_files[i].mime} · ${_kb(_files[i].bytes.length)}'),
+              title: Text('${_files[i].name ?? _files[i].mime} · ${_kb(_files[i].bytes.length)}'),
               trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => setState(() => _files.removeAt(i))),
             ),
         ] else ...[
@@ -440,10 +443,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(f.isImage ? 'Image' : 'Fichier déchiffré'),
-          content: f.isImage
-              ? Image.memory(bytes, key: const Key('opened-image'))
-              : Text('${f.mime} · ${_kb(bytes.length)}\nLa lecture audio et vidéo n\'est pas encore disponible dans cette version.'),
+          title: Text(f.isImage ? 'Image' : f.isVideo ? 'Vidéo' : f.isAudio ? 'Message vocal' : (f.name ?? 'Document')),
+          content: SizedBox(width: double.maxFinite, child: mediaContent(f, bytes)),
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer'))],
         ),
       );
@@ -510,9 +511,9 @@ class _Bubble extends StatelessWidget {
         key: Key('file-msg-${m.seq}'),
         onTap: () => onOpen(f),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(f.isImage ? Icons.image_rounded : f.isVideo ? Icons.videocam_rounded : Icons.mic_rounded),
+          Icon(f.isImage ? Icons.image_rounded : f.isVideo ? Icons.videocam_rounded : f.isAudio ? Icons.mic_rounded : Icons.description_rounded),
           const SizedBox(width: 8),
-          Text('${f.name ?? (f.isImage ? 'Image' : f.isVideo ? 'Vidéo' : 'Message vocal')} · ${_kb(f.size)}'),
+          Text('${f.name ?? (f.isImage ? 'Image' : f.isVideo ? 'Vidéo' : f.isAudio ? 'Message vocal' : 'Document')} · ${_kb(f.size)}'),
         ]),
       );
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentinelle/platform/platform_bridge.dart';
@@ -12,6 +13,7 @@ Future<void> search(WidgetTester t, String text) async {
 
 void main() {
   tipsTests();
+  externalTests();
   for (final d in [Disguise.notes, Disguise.weather]) {
     group('déguisement ${d.name}', () {
       testWidgets('le bon code dans la recherche ouvre le coffre', (t) async {
@@ -80,5 +82,25 @@ void tipsTests() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('tips')), findsNothing);
     expect(await h.store.read('ui.tips_seen'), '1');
+  });
+}
+
+void externalTests() {
+  testWidgets('sélecteur système ouvert : la pause ne verrouille pas ; sinon elle verrouille', (t) async {
+    final h = await Harness.create();
+    await pumpApp(t, h);
+    await unlock(t);
+    final release = Completer<void>();
+    final pending = h.controller.external(() => release.future);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    expect(h.controller.phase.name, 'vault');
+    release.complete();
+    await pending;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    expect(h.controller.phase.name, 'calculator');
   });
 }

@@ -25,11 +25,14 @@ class FakeMedia implements MediaPicker {
   Attachment? image;
   Attachment? video;
   Attachment? voice;
+  Attachment? document;
   bool recording = false;
   @override
   Future<Attachment?> pickImage() async => image;
   @override
   Future<Attachment?> pickVideo() async => video;
+  @override
+  Future<Attachment?> pickDocument() async => document;
   @override
   Future<bool> startRecording() async => recording = true;
   @override

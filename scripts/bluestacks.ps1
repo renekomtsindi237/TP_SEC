@@ -38,10 +38,10 @@ if (-not $SkipInstall) {
   if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
   if (-not (Test-Path $adb)) { $adb = 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe' }
   & $adb connect "127.0.0.1:$AdbPort" | Out-Host
-  # Format smartphone (portrait). Retour à l'état d'origine : adb shell wm size reset ; wm density reset
+  & $adb -s "127.0.0.1:$AdbPort" install -r $apk | Out-Host
+  # Format smartphone (portrait). Appliqué après l'installation (sinon BlueStacks l'oublie). Retour à l'état d'origine : adb shell wm size reset ; wm density reset
   & $adb -s "127.0.0.1:$AdbPort" shell wm size 1080x1920 | Out-Host
   & $adb -s "127.0.0.1:$AdbPort" shell wm density 420 | Out-Host
-  & $adb -s "127.0.0.1:$AdbPort" install -r $apk | Out-Host
 }
 
 $demo = docker compose -f (Join-Path $root 'docker-compose.yml') exec -T api cat /data/demo.json | ConvertFrom-Json

@@ -181,7 +181,12 @@ def blob(case_id: str, blob_id: str):
         clear = rc.open_attachment(rc.b64d(file["key"]), case_id, raw)
     except rc.VerificationError:
         raise HTTPException(422, "fichier non vérifiable")
-    return Response(clear, media_type=file["mime"] if file["mime"].split("/")[0] in ("image", "audio", "video") else "application/octet-stream")
+    safe = file["mime"].split("/")[0] in ("image", "audio", "video")
+    headers = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"}
+    if not safe:
+        name = "".join(ch for ch in (file.get("name") or "document") if ch.isalnum() or ch in "._- ") or "document"
+        headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return Response(clear, media_type=file["mime"] if safe else "application/octet-stream", headers=headers)
 
 
 # --- Administration ------------------------------------------------------------------------------------

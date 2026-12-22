@@ -68,6 +68,13 @@ Format : **Contexte → Décision → Alternatives écartées → Conséquences*
 - **Alternatives** : vérification au routeur seulement (une omission = IDOR).
 - **Conséquences** : quelques tests redondants volontaires ; RLS en P1.
 
+## ADR-013 — Repli si la liaison libsodium échoue sur le téléphone de démo
+- **Contexte** : le choix de la bibliothèque dépend d'un test de faisabilité (spike, étape 0) sur le téléphone réellement utilisé pour la démo. La date de finale est fixe, on ne peut pas se permettre de découvrir un blocage tard.
+- **Décision** : le spike est le premier travail du Bloc 1. S'il réussit (X25519, AEAD avec AAD, flux authentifié, HKDF, Argon2id sur l'appareil de démo), on garde libsodium. S'il échoue, on bascule sur une bibliothèque éprouvée équivalente (paquet `cryptography` ou liaison native différente) en conservant l'interface `CryptoFacade` inchangée. Les pièces jointes sont alors découpées en blocs, chacun chiffré par un AEAD avec un compteur et un indicateur « dernier bloc » dans l'AAD, pour garder la détection de troncature et de réordonnancement.
+- **Alternatives écartées** : écrire soi-même le chiffrement de flux (contraire à ADR-002) ; reporter la décision après le début du développement des autres blocs (bloque le chemin critique).
+- **Conséquences** : le script `scripts/crypto_bloc1_check.py` reste une maquette de comportement, jamais un repli. Les tests négatifs sont communs aux deux implémentations. Le format d'enveloppe porte un numéro de version pour permettre un changement ultérieur.
+- **Statut / date / auteur** : proposé, 2026-12-22, à valider par le responsable du Bloc 1.
+
 ## Modèle pour une nouvelle décision
 
 ```

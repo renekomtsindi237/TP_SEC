@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release : TLS obligatoire, aucun trafic en clair. L'épinglage de clé publique (SPKI) du
+     serveur de production s'ajoute ici : <pin-set> avec l'empreinte du certificat de démonstration. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>

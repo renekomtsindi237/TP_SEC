@@ -1,0 +1,6 @@
+.env
+*.db
+blobs/
+__pycache__/
+.pytest_cache/
+_live/

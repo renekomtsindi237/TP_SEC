@@ -20,7 +20,8 @@ from ..security import b64d, b64e, is_uuid4, new_uuid, pow_challenge, pow_valid,
 from ..services import (add_envelope, blob_path, envelope_out, join_code_hash, purge_case)
 
 router = APIRouter(prefix="/v1/public", tags=["public"])
-_CODE_RE = re.compile(r"^[A-Za-z0-9]{6,32}$")
+# Forme tolérée : lettres, chiffres, espaces, tirets (ancien code de 10 caractères ou quatre mots) ; l'application envoie la forme canonique.
+_CODE_RE = re.compile(r"^[A-Za-z0-9 _.\-]{6,64}$")
 
 
 def _establishment_by_code(db: Session, settings: Settings, code: str | None) -> Establishment:

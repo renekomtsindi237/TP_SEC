@@ -45,7 +45,7 @@ Non vérifié : exécution sur un téléphone, build Android, Docker, PostgreSQL
 
 | Document | Prévu | Réalisé | Raison |
 |---|---|---|---|
-| Reçu | 12 mots | 26 caractères base32 sans ambiguïté, groupés par 4 (`XXXX-XXXX-…-XX`) | aucune liste de mots validée sous la main |
+| Reçu | 12 mots | **12 mots** (liste de 2 048 mots, voir [doc 20](20-codes-en-mots.md)) ; l'ancien format de 26 caractères reste lisible | liste dérivée de BIP39 (MIT) |
 | Identifiant de dossier | non précisé | dérivé du reçu (UUID v4) | retrouver le dossier avec le seul reçu |
 | Séquence | 0 pour le premier message | idem, mais continue sur tout le dossier | contrôle simple côté serveur |
 | `deriveSessionKeys` | paramètre `isStudent` | supprimé | les deux côtés dérivent les mêmes deux clés |

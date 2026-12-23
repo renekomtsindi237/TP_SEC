@@ -50,6 +50,7 @@ Lisez selon votre rôle :
 | 17 | [Essai Docker + BlueStacks](docs/17-essai-docker-bluestacks.md) | Tous | Lancer la démonstration complète, grille de recette |
 | 18 | [Espace du référent](docs/18-espace-referent.md) | Tous, jury | Le référent déchiffre dans son navigateur ; protections de la page |
 | 19 | [Essais d'attaque](docs/19-essais-attaque.md) | Jury, équipe | 28 attaques automatisées, examen de l'APK, corrections, points ouverts |
+| 20 | [Codes en mots](docs/20-codes-en-mots.md) | Équipe, jury | Code d'établissement (4 mots) et reçu (12 mots) : saisie tolérante, sécurité |
 | — | [Diapositives](docs/soutenance/Sentinelle-Soutenance.pdf) | Jury | 5 diapositives (PowerPoint, PDF, source HTML) |
 | — | [CONTRIBUTING](CONTRIBUTING.md) | Dev | Branches, commits, revue, checklist sécurité |
 

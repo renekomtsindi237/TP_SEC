@@ -31,7 +31,7 @@ void main() {
     final check = await svc.prepare(' abcdefghjk ');
     expect(check.fingerprint, matches(RegExp(r'^([0-9A-F]{4} ){7}[0-9A-F]{4}$')));
     final receipt = await svc.submit(check, 'Il me harcèle depuis lundi', const []);
-    expect(receipt, matches(RegExp(r'^([A-Z2-9]{4}-){6}[A-Z2-9]{2}$')));
+    expect(RegExp(r'\d{1,2}\. ([a-z]+)').allMatches(receipt).length, 12); // 12 mots numérotés
     expect(await svc.hasCase, isTrue);
 
     final caseId = server.cases.keys.single;

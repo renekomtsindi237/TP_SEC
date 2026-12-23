@@ -10,6 +10,8 @@ import 'media_viewer.dart';
 import 'scope.dart';
 import 'settings_screen.dart';
 import 'theme.dart';
+import '../core/words.dart';
+import '../core/wordlist_fr.dart';
 
 /// Racine du coffre : son propre Navigator, détruit en bloc au verrouillage.
 class VaultShell extends StatelessWidget {
@@ -346,7 +348,8 @@ class _NewReportScreenState extends State<NewReportScreen> {
         if (check == null) ...[
           const Text('Code de l\'établissement', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Affiché dans votre établissement')),
+          TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Quatre mots, affichés dans votre établissement')),
+          WordsHint(controller: _code, expected: 4),
           const SizedBox(height: 20),
           const Text('Que s\'est-il passé ?', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -381,6 +384,49 @@ class _NewReportScreenState extends State<NewReportScreen> {
   }
 }
 
+/// Aide à la saisie des mots : montre en direct les mots reconnus (4 premières lettres suffisent).
+class WordsHint extends StatelessWidget {
+  const WordsHint({super.key, required this.controller, required this.expected, this.legacyOk = false});
+  final TextEditingController controller;
+  final int expected;
+  final bool legacyOk;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final text = value.text;
+        if (text.trim().isEmpty) return const SizedBox.shrink();
+        if (legacyJoinCode(text) != null || (legacyOk && RegExp(r'^[A-Za-z2-9\s-]{26,40}$').hasMatch(text.trim()) && text.replaceAll(RegExp(r'[\s-]'), '').length == 26)) {
+          return const Padding(padding: EdgeInsets.only(top: 6), child: Text('Ancien format reconnu.', key: Key('words-hint')));
+        }
+        final tokens = wordTokens(text);
+        final spans = <InlineSpan>[];
+        var ok = 0;
+        for (var i = 0; i < tokens.length; i++) {
+          final w = wordIndex(tokens[i]);
+          if (i > 0) spans.add(const TextSpan(text: ' · '));
+          if (w >= 0) {
+            ok++;
+            spans.add(TextSpan(text: kWords[w], style: const TextStyle(fontWeight: FontWeight.w600, color: Tokens.accent)));
+          } else {
+            spans.add(TextSpan(text: tokens[i].length < 4 ? '…' : '?', style: TextStyle(color: tokens[i].length < 4 ? Colors.grey : Colors.red.shade700, fontWeight: FontWeight.w600)));
+          }
+        }
+        final done = ok == expected && tokens.length == expected;
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text.rich(
+            TextSpan(children: [...spans, TextSpan(text: done ? '   ✓ ${expected == kReceiptWords ? 'reçu complet' : 'code reconnu'}' : '   ($ok / $expected)', style: TextStyle(color: done ? Tokens.accent : Colors.grey.shade700))]),
+            key: const Key('words-hint'),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class ReceiptScreen extends StatelessWidget {
   const ReceiptScreen({super.key, required this.receipt});
   final String receipt;
@@ -395,9 +441,9 @@ class ReceiptScreen extends StatelessWidget {
         const Text('Voici votre reçu. C\'est la seule clé pour retrouver votre dossier, par exemple sur un autre téléphone. '
             'Nous ne connaissons pas votre identité : personne ne peut vous le redonner.'),
         const SizedBox(height: 16),
-        Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(receipt, key: const Key('receipt'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontFamily: 'monospace', letterSpacing: 1.5)))),
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(receipt, key: const Key('receipt'), style: const TextStyle(fontSize: 19, fontFamily: 'monospace', height: 1.6)))),
         const SizedBox(height: 12),
-        const Text('Notez-le sur papier et cachez-le, ou apprenez-le par cœur. Ne le photographiez pas et ne l\'envoyez à personne.'),
+        const Text('Ce sont 12 mots, dans cet ordre. Notez-les sur papier et cachez-les, ou apprenez-les par cœur. Ne les photographiez pas et ne les envoyez à personne. Majuscules et accents n\'ont pas d\'importance.'),
         const SizedBox(height: 24),
         FilledButton(key: const Key('receipt-done'), onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst), child: const Text('J\'ai noté mon reçu')),
       ]),
@@ -444,9 +490,11 @@ class _RestoreScreenState extends State<RestoreScreen> {
     return Scaffold(
       appBar: vaultBar(context, 'Retrouver mon dossier'),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(key: const Key('restore-receipt'), controller: _receipt, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Reçu')),
+        TextField(key: const Key('restore-receipt'), controller: _receipt, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.multiline, minLines: 3, maxLines: 6, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Reçu (12 mots)', hintText: 'Tapez vos 12 mots, dans l\'ordre')),
+        WordsHint(controller: _receipt, expected: kReceiptWords, legacyOk: true),
         const SizedBox(height: 12),
-        TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Code de l\'établissement')),
+        TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Code de l\'établissement (4 mots)')),
+        WordsHint(controller: _code, expected: 4),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, key: const Key('error'), style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 20),
         _busy ? const Center(child: CircularProgressIndicator()) : FilledButton(key: const Key('restore-go'), onPressed: _restore, child: const Text('Retrouver')),

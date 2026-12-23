@@ -30,7 +30,7 @@ Si l'installation par adb échoue : glisser `mobile\build\app\outputs\flutter-ap
 | 1 | Premier lancement : choisir un code (ex. 4721) | Écran de configuration puis calculatrice | oui |
 | 2 | Taper `4721` puis `=` | Le coffre s'ouvre | oui |
 | 3 | Faire un signalement : code d'établissement + texte | Écran d'empreinte identique à celle du badge de l'espace référent | oui |
-| 4 | « Elle correspond : envoyer » | Reçu de 26 caractères affiché | oui |
+| 4 | « Elle correspond : envoyer » | Reçu de 12 mots affiché | oui |
 | 5 | Espace référent (bouton « compte de démonstration ») → ouvrir le dossier | Texte déchiffré dans le navigateur | oui |
 | 6 | Espace référent → statut « en cours », répondre | Réponse (chiffrée par le navigateur) visible dans « Mon dossier » sur le téléphone, puce « En cours d'examen » | oui ([capture 21](captures/21-reponse-du-navigateur-sur-le-telephone.png)) |
 | 7 | ✕ (sortie rapide) | Retour immédiat à la calculatrice | oui |

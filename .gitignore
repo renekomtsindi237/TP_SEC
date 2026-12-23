@@ -1,1 +1,5 @@
 .venv/
+
+# Clés privées : ne jamais commiter
+*.pem
+*.key

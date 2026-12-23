@@ -209,16 +209,31 @@ void main() {
       expect(a.lookupToken, isNot(a.caseKeyPair.publicKey));
     });
 
-    test('affichage du reçu : aller-retour, tolérance aux séparateurs et à la casse', () {
+    test('affichage du reçu : 12 mots, aller-retour, tolérance à la casse, aux accents et aux séparateurs', () {
       final r = impl.generateReceipt();
       final shown = impl.receiptToDisplay(r);
-      expect(RegExp(r'^([A-Z2-9]{4}-){6}[A-Z2-9]{2}$').hasMatch(shown), isTrue);
+      expect(RegExp(r'^( ?\d{1,2}\. [a-z]+ *\n?){12}$').hasMatch(shown), isTrue, reason: shown);
       expect(impl.receiptFromDisplay(shown), r);
-      expect(impl.receiptFromDisplay(shown.toLowerCase().replaceAll('-', ' ')), r);
+      expect(impl.receiptFromDisplay(shown.toUpperCase().replaceAll('\n', ' - ')), r);
+      expect(impl.receiptFromDisplay(shown.replaceAll(RegExp(r'\d+\.'), '').replaceAll(RegExp(r'\s+'), '   ')), r);
+    });
+
+    test('affichage du reçu : l\'ancien format de 26 caractères reste accepté', () {
+      final r = Uint8List.fromList(List.generate(16, (i) => i * 7 + 3));
+      // même calcul que l'ancienne représentation (128 bits + 2 bits de remplissage, base32)
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var bits = BigInt.zero;
+      for (final b in r) {
+        bits = (bits << 8) | BigInt.from(b);
+      }
+      bits = bits << 2;
+      final old = [for (var i = 25; i >= 0; i--) alphabet[((bits >> (5 * i)) & BigInt.from(31)).toInt()]].join();
+      expect(impl.receiptFromDisplay(old), r);
+      expect(impl.receiptFromDisplay(old.toLowerCase()), r);
     });
 
     test('affichage du reçu : entrées invalides refusées', () {
-      for (final bad in ['', 'ABC', 'O' * 26, '1' * 26, 'A' * 27, 'ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZ']) {
+      for (final bad in ['', 'ABC', 'O' * 26, '1' * 26, 'A' * 27, 'ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZ', 'un deux trois']) {
         expect(() => impl.receiptFromDisplay(bad), throwsFormatException);
       }
     });

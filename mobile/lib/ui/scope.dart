@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_controller.dart';
 import '../core/net/api.dart';
 import '../domain/conversation_service.dart';
+import '../core/words.dart';
 
 class AppScope extends InheritedWidget {
   const AppScope({super.key, required this.controller, required super.child});
@@ -29,6 +30,7 @@ String friendlyError(Object e) {
     };
   }
   if (e is ArgumentError) return e.message?.toString() ?? 'Valeur invalide.';
+  if (e is InputFormatException) return e.message;
   if (e is FormatException) return 'Le reçu saisi n\'est pas valide.';
   return 'Une erreur est survenue. Réessayez plus tard.';
 }

@@ -10,7 +10,7 @@ def test_establishment_lifecycle(client, admin):
     r = client.post("/v1/admin/establishments", json={"name": "Lycée Test"}, headers=admin)
     assert r.status_code == 201
     est = r.json()
-    assert len(est["join_code"]) == 10 and est["has_referent_key"] is False
+    assert len(est["join_code"].split("-")) == 4 and est["has_referent_key"] is False
     listing = client.get("/v1/admin/establishments", headers=admin).json()
     assert [e["name"] for e in listing] == ["Lycée Test"]
     assert "join_code" not in listing[0]  # le code n'est montré qu'à la création

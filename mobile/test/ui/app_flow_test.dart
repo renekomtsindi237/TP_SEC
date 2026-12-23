@@ -140,7 +140,7 @@ void main() {
       await tapKey(t, 'report-send');
       expect(find.byKey(const Key('receipt')), findsOneWidget);
       final receipt = (t.widget(find.byKey(const Key('receipt'))) as Text).data!;
-      expect(receipt, matches(RegExp(r'^([A-Z2-9]{4}-){6}[A-Z2-9]{2}$')));
+      expect(RegExp(r'\d{1,2}\. ([a-z]+)').allMatches(receipt).length, 12); // 12 mots numérotés
       // côté serveur : uniquement du chiffré, lisible par le référent seul
       final id = h.server.cases.keys.single;
       expect((await h.server.referentRead(id, 0) as TextPayload).body, 'Un élève me menace');
@@ -353,6 +353,23 @@ void main() {
       expect(find.text('Un élève me menace'), findsOneWidget);
     });
 
+    testWidgets('saisie des mots : aide en direct, reçu tapé en majuscules et sans accents', (t) async {
+      final h = await Harness.create();
+      await pumpApp(t, h);
+      await unlock(t);
+      await tapKey(t, 'home-restore');
+      expect(find.byKey(const Key('words-hint')), findsNothing);
+      await t.enterText(find.byKey(const Key('restore-code')), 'Mais trai sabl');
+      await t.pump();
+      expect(find.textContaining('(3 / 4)', findRichText: true), findsOneWidget);
+      await t.enterText(find.byKey(const Key('restore-code')), 'MAISON train-sable_pommade');
+      await t.pump();
+      expect(find.textContaining('code reconnu', findRichText: true), findsOneWidget);
+      await t.enterText(find.byKey(const Key('restore-receipt')), 'un deux trois');
+      await t.pump();
+      expect(find.textContaining('(0 / 12)', findRichText: true), findsOneWidget);
+    });
+
     testWidgets('récupération : reçu invalide', (t) async {
       final h = await Harness.create();
       await pumpApp(t, h);
@@ -361,7 +378,7 @@ void main() {
       await t.enterText(find.byKey(const Key('restore-receipt')), 'nimporte quoi');
       await t.enterText(find.byKey(const Key('restore-code')), 'ABCDEFGHJK');
       await tapKey(t, 'restore-go');
-      expect(find.text('Le reçu saisi n\'est pas valide.'), findsOneWidget);
+      expect(find.text('Le reçu contient 12 mots (2 saisis).'), findsOneWidget);
     });
   });
 

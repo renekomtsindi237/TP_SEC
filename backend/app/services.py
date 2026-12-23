@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import secrets
+import unicodedata
 from pathlib import Path
 
 from sqlalchemy import delete, func, select
@@ -16,15 +18,40 @@ from .models import Blob, Case, Envelope
 from .schemas import EnvelopeIn, EnvelopeOut
 from .security import b64d, b64e, is_uuid4, sha256_hex
 
-JOIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+_WORDS_PATH = Path(__file__).with_name("wordlist_fr.txt")
+WORDS: tuple[str, ...] = tuple(w for w in _WORDS_PATH.read_text(encoding="ascii").split() if w)
+assert len(WORDS) == 2048 and len({w[:4] for w in WORDS}) == 2048, "liste de mots invalide"
+
+JOIN_WORDS = 4  # 4 mots de 11 bits = 44 bits ; les essais répétés sont limités par IP (429)
+_LEGACY = re.compile(r"[A-Z2-9]{10}")
 
 
 def new_join_code() -> str:
-    return "".join(secrets.choice(JOIN_ALPHABET) for _ in range(10))
+    """Code d'établissement : quatre mots courants (ex. `pomme-lune-train-sable`), faciles à retenir et à taper."""
+    return "-".join(secrets.choice(WORDS) for _ in range(JOIN_WORDS))
+
+
+def fold(text: str) -> str:
+    """Minuscules, sans accents (œ → oe) : même règle que la liste de mots et que l'application."""
+    text = text.replace("œ", "oe").replace("Œ", "OE").replace("æ", "ae").replace("Æ", "AE")
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
+
+
+def normalize_join_code(code: str) -> str:
+    """Forme canonique d'un code saisi. Tolère majuscules, espaces, tirets et accents.
+
+    - ancien code de 10 caractères (A-Z, 2-9) : en majuscules, sans séparateur ;
+    - code en mots : les 4 premières lettres de chaque mot, séparées par « - » (la liste garantit
+      qu'elles identifient le mot), donc `Pomme Lune train-sable` et `pomm lune trai sabl` sont équivalents.
+    """
+    compact = re.sub(r"[\s\-_.]+", "", code).upper()
+    if _LEGACY.fullmatch(compact):
+        return compact
+    return "-".join(t[:4] for t in re.findall(r"[a-z]+", fold(code)))
 
 
 def join_code_hash(server_secret: str, code: str) -> str:
-    return sha256_hex(f"{server_secret}:join:{code.strip().upper()}")
+    return sha256_hex(f"{server_secret}:join:{normalize_join_code(code)}")
 
 
 class CaseRepository:

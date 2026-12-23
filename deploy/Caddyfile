@@ -1,0 +1,15 @@
+# Reverse proxy HTTPS (certificat Let's Encrypt automatique).
+# Public : l'API élève (/v1/public) et l'espace référent. Jamais /admin, /api/admin ni /demo.
+sentinelle.rene.it.com {
+	header ?Strict-Transport-Security "max-age=31536000"
+
+	# Ces routes de la console agissent sans authentification propre : accès par tunnel SSH seulement.
+	@interdit path /demo /demo/* /admin /admin/* /api/admin /api/admin/*
+	respond @interdit 404
+
+	@api path /v1/public/* /healthz
+	reverse_proxy @api api:8000
+
+	# Espace du référent (fichiers statiques) et relais /v1/referent.
+	reverse_proxy console:8080
+}

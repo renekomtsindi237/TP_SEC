@@ -12,6 +12,7 @@ import '../core/net/pow.dart';
 import '../core/payload.dart';
 import '../core/storage/secure_store.dart';
 import '../core/util/b64.dart';
+import '../core/words.dart';
 
 const maxTextBytes = 30000;
 const maxAttachmentBytes = 20 * 1024 * 1024;
@@ -95,7 +96,7 @@ class CaseService implements ConversationService {
 
   @override
   Future<ReportCheck> prepare(String joinCode) async {
-    final code = joinCode.trim().toUpperCase();
+    final code = canonicalJoinCode(joinCode);
     final bundle = await _api.bundle(code);
     final fp = await _crypto.fingerprint(b64d(bundle.referentPub));
     return ReportCheck(joinCode: code, bundle: bundle, fingerprint: fp);
@@ -265,7 +266,7 @@ class CaseService implements ConversationService {
   @override
   Future<void> restore(String receiptText, String joinCode) async {
     final receipt = _crypto.receiptFromDisplay(receiptText); // FormatException si invalide
-    final bundle = await _api.bundle(joinCode.trim().toUpperCase());
+    final bundle = await _api.bundle(canonicalJoinCode(joinCode));
     final session = await _open(receipt, b64d(bundle.referentPub));
     try {
       await _api.messages(session.material.caseId, b64e(session.material.lookupToken));

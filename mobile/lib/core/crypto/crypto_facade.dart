@@ -113,9 +113,9 @@ abstract class CryptoFacade {
   /// Tire un reçu aléatoire de 128 bits (CSPRNG du système).
   Uint8List generateReceipt();
 
-  /// Représentation lisible du reçu (26 caractères base32 sans ambiguïté, par
-  /// groupes de 4) et opération inverse. Remplace les « 12 mots » du document 05 :
-  /// aucune liste de mots validée n'est disponible. Lève FormatException si invalide.
+  /// Représentation lisible du reçu : 12 mots français (128 bits + 4 bits de contrôle, liste de
+  /// 2 048 mots) numérotés, et opération inverse tolérante (casse, accents, espaces, tirets, numéros).
+  /// L'ancien format de 26 caractères base32 reste accepté en lecture. Lève FormatException si invalide.
   String receiptToDisplay(Uint8List receipt);
   Uint8List receiptFromDisplay(String text);
 

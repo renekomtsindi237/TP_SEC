@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import 'crypto_facade.dart';
+import '../words.dart';
 
 const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symboles, sans 0/O/1/I
 const paddingBuckets = [512, 2048, 8192, 32768];
@@ -63,26 +64,17 @@ class CryptographyFacade implements CryptoFacade {
   Uint8List generateReceipt() => _bytes(16);
 
   @override
-  String receiptToDisplay(Uint8List receipt) {
-    if (receipt.length != 16) throw const FormatException('reçu de 16 octets attendu');
-    // 128 bits + 2 bits de remplissage = 130 bits = 26 symboles de 5 bits.
-    var bits = BigInt.zero;
-    for (final b in receipt) {
-      bits = (bits << 8) | BigInt.from(b);
-    }
-    bits = bits << 2;
-    final chars = <String>[];
-    for (var i = 25; i >= 0; i--) {
-      chars.add(_alphabet[((bits >> (5 * i)) & BigInt.from(31)).toInt()]);
-    }
-    final s = chars.join();
-    return [for (var i = 0; i < s.length; i += 4) s.substring(i, min(i + 4, s.length))].join('-');
-  }
+  String receiptToDisplay(Uint8List receipt) => formatReceiptWords(receiptToWords(receipt));
 
   @override
   Uint8List receiptFromDisplay(String text) {
+    // Ancien format (26 caractères base32) : toujours accepté, pour les reçus déjà notés.
     final clean = text.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
-    if (clean.length != 26) throw const FormatException('26 caractères attendus');
+    if (clean.length == 26 && RegExp(r'^[A-Z2-9]+$').hasMatch(clean)) return _legacyReceiptFrom(clean);
+    return receiptFromWords(text);
+  }
+
+  Uint8List _legacyReceiptFrom(String clean) {
     var bits = BigInt.zero;
     for (final ch in clean.split('')) {
       final v = _alphabet.indexOf(ch);

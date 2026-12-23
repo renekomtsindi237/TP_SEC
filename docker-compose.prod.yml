@@ -1,0 +1,26 @@
+# Surcharge de production, à utiliser avec le fichier de base :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Seuls les ports 80 et 443 (Caddy) sont joignables de l'extérieur.
+services:
+  api:
+    ports: !override ["127.0.0.1:8000:8000"]
+    environment:
+      # L'API n'est joignable que par Caddy : on lui fait confiance pour l'IP d'origine (limites par IP).
+      FORWARDED_ALLOW_IPS: "*"
+  console:
+    ports: !override ["127.0.0.1:8080:8080"]   # démo et administration : tunnel SSH uniquement
+  caddy:
+    image: caddy:2
+    depends_on: [api, console]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  caddy_data:
+  caddy_config:

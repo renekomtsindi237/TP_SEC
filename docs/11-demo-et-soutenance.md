@@ -13,7 +13,7 @@ Fichiers : [Sentinelle-Soutenance.pptx](soutenance/Sentinelle-Soutenance.pptx) (
 | # | Titre | Contenu | Durée |
 |---|---|---|---|
 | 1 | **Le problème et l'adversaire** | Phrase d'accroche ; trois adversaires ; nos garanties | 40 s |
-| 2 | **Architecture « zéro connaissance »** | élève → serveur (chiffré) ← référent ; trois surfaces ; reçu de 26 caractères | 40 s |
+| 2 | **Architecture « zéro connaissance »** | élève → serveur (chiffré) ← référent ; trois surfaces ; reçu de 12 mots | 40 s |
 | 3 | **Cryptographie et furtivité** | X25519, HKDF, XChaCha20-Poly1305 ; cinq couches de furtivité ; interopérabilité Dart/Python/JavaScript | 50 s |
 | 4 | **Nous avons attaqué notre solution** | 28/28 attaques, 15/16 contrôles de l'APK, 248 tests, 0 clair côté serveur ; tableau d'attaques | 40 s |
 | 5 | **Limites assumées et suite** | ce que nous ne protégeons pas ; Double Ratchet, TLS, audit ; lien du code | 30 s |
@@ -58,7 +58,7 @@ Préparation (avant l'entrée en salle) : voir §6. Écrans : **A** émulateur B
 | **Et si le serveur donne une fausse clé au référent ?** | Attaque par substitution : atténuée par l'empreinte vérifiable hors bande et l'épinglage ; limite connue (TOFU). |
 | **Avez-vous le secret de transmission parfait ?** | Pas en v1 (décision documentée, ADR-004) ; Double Ratchet en feuille de route. Un ratchet fait trop vite serait plus risqué. |
 | **Comment éviter les faux signalements/spam ?** | Preuve de travail, code d'établissement tournant, quotas, et traitement humain : un signalement est un témoignage, jamais un verdict. |
-| **Comment retrouver son dossier sans compte ?** | Avec le reçu (26 caractères) ; le perdre = perdre l'accès (compromis assumé pour l'anonymat). |
+| **Comment retrouver son dossier sans compte ?** | Avec le reçu (12 mots) ; le perdre = perdre l'accès (compromis assumé pour l'anonymat). |
 | **L'application est-elle invisible ?** | Non, et nous ne le prétendons pas : nom/icône neutres, mais le paquet existe. Le chiffrement protège même si la furtivité échoue. |
 | **Que fait le référent s'il perd sa clé ?** | Les dossiers existants sont illisibles (zero-knowledge) ; sauvegarde chiffrée optionnelle ; multi-référents en feuille de route. |
 | **Comment traitez-vous un danger immédiat ?** | Procédure d'urgence dans le coffre, numéros locaux fournis par l'établissement ; la plateforme ne remplace pas les services d'urgence. |

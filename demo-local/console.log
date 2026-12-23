@@ -1,0 +1,31 @@
+INFO:     Started server process [14876]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:9080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64962 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64963 - "GET /img/logo.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64967 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64967 - "GET /style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64969 - "GET /js/app.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64968 - "GET /img/logo.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64970 - "GET /vendor/sodium.bundle.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64969 - "GET /js/crypto.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64969 - "GET /demo/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64969 - "GET /img/logo.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64975 - "GET /demo/credentials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64975 - "POST /v1/referent/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64975 - "GET /demo/totp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64975 - "POST /v1/referent/auth/mfa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64975 - "GET /v1/referent/cases?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /v1/referent/cases?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /v1/referent/cases/2d82c070-fd4b-4481-bdb1-db7e387ce1da HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /v1/referent/cases/2d82c070-fd4b-4481-bdb1-db7e387ce1da/attachments/205a0046-2675-44b4-a7bd-16f875c9b0a6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /v1/referent/cases?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /v1/referent/cases?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58056 - "GET /style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58058 - "GET /img/logo.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58057 - "GET /admin/admin.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58054 - "POST /v1/referent/auth/logout HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58057 - "GET /api/admin/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58063 - "GET /api/admin/overview HTTP/1.1" 200 OK

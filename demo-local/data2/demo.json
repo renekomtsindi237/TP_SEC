@@ -1,0 +1,18 @@
+{
+ "establishment_id": "bce9f3fc-eeb2-4ecd-b07b-dd88bcfd334a",
+ "establishment_name": "Lycée de démonstration",
+ "join_code": "colere-bulletin-sonde-mesure",
+ "referent": {
+  "email": "referent@demo.exemple.org",
+  "password": "Referent-demo-2026!",
+  "totp_secret": "D5PHE2ZIRMIOK4X3P7KWXR33MRRDRYMY",
+  "secret_key": "8PotI5Sm3CcgQoPeUWWu1GAvf5znGnBkQCSCQRJyH0M",
+  "public_key": "Xxo7eNQ0OSBZq_bcqTsptQybeVPkKu6p8SYuIdi3fmQ",
+  "fingerprint": "6EB2 ED98 3A63 1BCC 5CEA C808 1F01 EE09"
+ },
+ "admin": {
+  "email": "admin@demo.exemple.org",
+  "password": "Admin-demo-2026!!",
+  "totp_secret": "UJQPCDNICGDJTM5ROOUNK2N7TM2F5G2L"
+ }
+}

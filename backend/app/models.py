@@ -19,6 +19,18 @@ class Establishment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
 
+class ReferentKey(Base):
+    """Registre des clés publiques d'un établissement (une par époque). Le secret reste chez le référent."""
+    __tablename__ = "referent_keys"
+    __table_args__ = (UniqueConstraint("establishment_id", "pub"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    establishment_id: Mapped[str] = mapped_column(ForeignKey("establishments.id"), index=True)
+    pub: Mapped[bytes] = mapped_column(LargeBinary(32))
+    rank: Mapped[int] = mapped_column(Integer, default=1)  # ordre des époques
+    created_at: Mapped[datetime] = mapped_column(DateTime)  # arrondi à l'heure
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # clé détruite chez le référent
+
+
 class Staff(Base):
     __tablename__ = "staff"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -50,6 +62,7 @@ class Case(Base):
     establishment_id: Mapped[str] = mapped_column(ForeignKey("establishments.id"), index=True)
     lookup_hash: Mapped[str] = mapped_column(String(64))
     client_pub: Mapped[bytes] = mapped_column(LargeBinary(32))
+    referent_pub: Mapped[bytes | None] = mapped_column(LargeBinary(32), nullable=True)  # clé du référent à la création (époque)
     status: Mapped[str] = mapped_column(String(20), default="new")
     created_at: Mapped[datetime] = mapped_column(DateTime)  # arrondi à l'heure
     updated_at: Mapped[datetime] = mapped_column(DateTime)  # arrondi à l'heure

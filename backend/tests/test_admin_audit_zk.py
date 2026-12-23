@@ -141,3 +141,12 @@ def test_no_sensitive_data_in_logs(client, ref_a, caplog):
     text_logs = caplog.text
     from conftest import b64
     assert b64(st.token) not in text_logs and ref_a.join_code not in text_logs
+
+
+def test_stats_expose_security_alerts_counters_only(client, admin, ref_a):
+    for _ in range(3):
+        client.post("/v1/referent/auth/login", json={"email": ref_a.email, "password": "faux-mot-de-passe-1"})
+    stats = client.get("/v1/admin/stats", headers=admin).json()
+    assert stats["alerts_24h"]["login.echec"] == 3
+    assert set(stats["alerts_24h"]) == {"login.echec", "mfa.echec", "refresh.reutilisation"}
+    assert ref_a.email not in json.dumps(stats)  # des compteurs, jamais d'identité

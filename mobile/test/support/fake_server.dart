@@ -16,6 +16,7 @@ class FakeCase {
   final List<EnvelopeDto> envelopes = [];
   final Map<String, Uint8List> blobs = {};
   Uint8List? clientPub;
+  Uint8List? referentPub; // clé du référent à la création du dossier (époque)
 }
 
 class FakeServer implements SentinelleApi {
@@ -23,7 +24,16 @@ class FakeServer implements SentinelleApi {
   final String schoolName;
   final String schoolId;
   int searchCalls = 0;
-  final KeyPairBytes referent;
+  KeyPairBytes referent; // clé courante de l'établissement ; `rotateReferent` la remplace
+  final List<KeyPairBytes> _oldKeys = [];
+  Future<void> rotateReferent() async {
+    _oldKeys.add(referent);
+    referent = await CryptographyFacade().generateReferentKeyPair();
+  }
+
+  KeyPairBytes _keyFor(FakeCase c) => [referent, ..._oldKeys].firstWhere(
+      (k) => c.referentPub == null || b64e(k.publicKey) == b64e(c.referentPub!),
+      orElse: () => referent);
   final String joinCode;
   final Map<String, FakeCase> cases = {};
   bool offline = false;
@@ -71,6 +81,7 @@ class FakeServer implements SentinelleApi {
     required EnvelopeDto envelope,
     required String powChallenge,
     required int powCounter,
+    String? referentPub,
   }) async {
     _net();
     if (joinCode != this.joinCode && joinCode != 'est:$schoolId') throw const ApiException(404);
@@ -78,6 +89,7 @@ class FakeServer implements SentinelleApi {
     if (envelope.seq != 0 || envelope.direction != 'e2r') throw const ApiException(422);
     cases[caseId] = FakeCase(lookupToken)
       ..clientPub = b64d(clientPub)
+      ..referentPub = referentPub != null ? b64d(referentPub) : referent.publicKey
       ..envelopes.add(envelope);
   }
 
@@ -85,7 +97,8 @@ class FakeServer implements SentinelleApi {
   Future<MessagesResult> messages(String caseId, String token, {int after = -1}) async {
     _net();
     final c = _auth(caseId, token);
-    return MessagesResult(c.status, c.envelopes.where((e) => e.seq > after).toList());
+    return MessagesResult(c.status, c.envelopes.where((e) => e.seq > after).toList(),
+        referentPub: c.referentPub == null ? null : b64e(c.referentPub!));
   }
 
   @override
@@ -135,7 +148,7 @@ class FakeServer implements SentinelleApi {
     final crypto = CryptographyFacade();
     final c = cases[caseId]!;
     final keys = await crypto.deriveSessionKeys(
-        caseId: caseId, ownSecretKey: referent.secretKey, peerPublicKey: c.clientPub!);
+        caseId: caseId, ownSecretKey: _keyFor(c).secretKey, peerPublicKey: c.clientPub!);
     final seq = c.envelopes.length;
     final env = await crypto.encryptMessage(
       context: EnvelopeContext(version: 1, caseId: caseId, direction: Direction.r2e, seq: seq),
@@ -150,7 +163,7 @@ class FakeServer implements SentinelleApi {
     final crypto = CryptographyFacade();
     final c = cases[caseId]!;
     final keys = await crypto.deriveSessionKeys(
-        caseId: caseId, ownSecretKey: referent.secretKey, peerPublicKey: c.clientPub!);
+        caseId: caseId, ownSecretKey: _keyFor(c).secretKey, peerPublicKey: c.clientPub!);
     final e = c.envelopes[seq];
     final clear = await crypto.decryptMessage(
       envelope: EncryptedEnvelope(

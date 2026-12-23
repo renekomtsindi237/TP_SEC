@@ -141,3 +141,19 @@ export async function unwrapSecretKey(file, pass) {
     throw new VerificationError("phrase secrète incorrecte");
   }
 }
+
+// --- Trousseau : une clé du référent par « époque » (rotation). Chaque clé est chiffrée par la même phrase secrète.
+export function keyFiles(parsed) {
+  // accepte un ancien fichier (une clé, v1) ou un trousseau (v2) ; renvoie toujours une liste de fichiers v1
+  if (parsed?.v === 1) return [parsed];
+  if (parsed?.v === 2 && Array.isArray(parsed.keys) && parsed.keys.length >= 1 && parsed.keys.length <= 50) return parsed.keys;
+  throw new VerificationError("fichier de clé");
+}
+export async function unwrapRing(files, pass) {
+  const ring = new Map();
+  for (const f of files) {
+    const secret = await unwrapSecretKey(f, pass);
+    ring.set(b64e(b64d(f.pub)), secret);
+  }
+  return ring; // pub (base64url) -> clé secrète
+}

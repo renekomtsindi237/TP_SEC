@@ -1,7 +1,10 @@
 # Reverse proxy HTTPS (certificat Let's Encrypt automatique).
 # Public : l'API élève (/v1/public) et l'espace référent. Jamais /admin, /api/admin ni /demo.
 sentinelle.rene.it.com {
-	header ?Strict-Transport-Security "max-age=31536000"
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+	}
 
 	# Ces routes de la console agissent sans authentification propre : accès par tunnel SSH seulement.
 	@interdit path /demo /demo/* /admin /admin/* /api/admin /api/admin/*

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from . import clock
 from .config import Settings
 from .errors import ProblemError
-from .models import Blob, Case, Envelope
+from .models import Blob, Case, Envelope, ReferentKey
 from .schemas import EnvelopeIn, EnvelopeOut
 from .security import b64d, b64e, is_uuid4, sha256_hex
 
@@ -142,6 +142,15 @@ def purge_case(db: Session, settings: Settings, case: Case) -> None:
     db.execute(delete(Blob).where(Blob.case_id == case.id))
     db.execute(delete(Envelope).where(Envelope.case_id == case.id))
     db.delete(case)
+
+
+def key_retired(db: Session, case: Case) -> bool:
+    """Vrai si la clé du référent qui protège ce dossier a été détruite (le référent ne peut plus le lire)."""
+    if case.referent_pub is None:
+        return False
+    k = db.execute(select(ReferentKey).where(ReferentKey.establishment_id == case.establishment_id,
+                                             ReferentKey.pub == case.referent_pub)).scalar_one_or_none()
+    return k is not None and k.retired_at is not None
 
 
 def ensure_blob_dir(settings: Settings) -> None:

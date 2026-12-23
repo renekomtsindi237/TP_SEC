@@ -22,8 +22,8 @@ from sqlalchemy import select
 
 from . import clock
 from .config import Settings
-from .db import Base, make_engine, make_session_factory
-from .models import Establishment, Staff
+from .db import Base, make_engine, make_session_factory, migrate
+from .models import Establishment, ReferentKey, Staff
 from .security import hash_password, new_totp_secret, new_uuid
 from .services import ensure_blob_dir, join_code_hash, new_join_code
 
@@ -65,6 +65,7 @@ def run(data_dir: str) -> dict:
     )
     engine = make_engine(settings.database_url)
     Base.metadata.create_all(engine)
+    migrate(engine)
     ensure_blob_dir(settings)
     demo_path = os.path.join(data_dir, "demo.json")
     factory = make_session_factory(engine)
@@ -84,6 +85,7 @@ def run(data_dir: str) -> dict:
         db.add(Establishment(id=est_id, name=name, join_code_hash=join_code_hash(settings.server_secret, code),
                              referent_pub=pub, created_at=clock.now()))
         db.flush()
+        db.add(ReferentKey(id=new_uuid(), establishment_id=est_id, pub=pub, rank=1, created_at=clock.round_to_hour(clock.now())))
         db.add(Staff(id=new_uuid(), role="referent", email=ref["email"], establishment_id=est_id,
                      password_hash=hash_password(ref["password"]), totp_secret=ref["totp_secret"],
                      totp_confirmed=True, active=True, created_at=clock.now()))

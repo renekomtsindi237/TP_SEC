@@ -12,14 +12,14 @@ from ..config import Settings
 from ..deps import Principal, client_key, get_db, get_settings, staff_principal, throttle
 from ..domain import Status, can_transition
 from ..errors import ProblemError, not_found
-from ..models import Blob, Case, Envelope, Establishment, Invitation, Staff
+from ..models import Blob, Case, Envelope, Establishment, Invitation, ReferentKey, Staff
 from ..schemas import (ActivationConfirmIn, ActivationIn, ActivationOut, BlobInfoOut,
-                       CaseDetailOut, CaseListOut, CaseSummaryOut, EnvelopeIn, EnvelopeOut, OkOut,
-                       StatusIn, StatusOut)
-from ..security import (b64d, b64e, is_uuid4, new_totp_secret, hash_password, password_ok,
+                       CaseDetailOut, CaseListOut, CaseSummaryOut, EnvelopeIn, EnvelopeOut, KeyListOut,
+                       KeyOut, KeyRetireIn, KeyRotateIn, OkOut, StatusIn, StatusOut)
+from ..security import (b64d, b64e, is_uuid4, new_totp_secret, new_uuid, hash_password, password_ok,
                         sha256_hex, totp_uri, verify_totp)
 from ..services import (CaseRepository, add_envelope, blob_path, decode_cursor, encode_cursor,
-                        envelope_out)
+                        envelope_out, key_retired)
 from .staff_auth import build_auth_router
 
 router = APIRouter(prefix="/v1/referent", tags=["referent"])
@@ -55,6 +55,10 @@ def activate(body: ActivationIn, request: Request, db: Session = Depends(get_db)
     if est.referent_pub is not None and est.referent_pub != pub:
         raise ProblemError(409)  # une seule clé par établissement ; la rotation est une procédure à part
     est.referent_pub = pub
+    if db.execute(select(ReferentKey).where(ReferentKey.establishment_id == est.id,
+                                            ReferentKey.pub == pub)).scalar_one_or_none() is None:
+        db.add(ReferentKey(id=new_uuid(), establishment_id=est.id, pub=pub, rank=1,
+                           created_at=clock.round_to_hour(clock.now())))
     staff.password_hash = hash_password(body.password)
     staff.totp_secret = new_totp_secret()
     db.commit()
@@ -115,6 +119,7 @@ def read_case(case_id: str, who: Principal = Depends(current), db: Session = Dep
     audit.record(db, who.staff_id, "dossier.lecture", case.id)
     db.commit()
     return CaseDetailOut(case_id=case.id, status=case.status, client_pub=b64e(case.client_pub),
+                         referent_pub=b64e(case.referent_pub) if case.referent_pub else None,
                          envelopes=[envelope_out(e) for e in envelopes],
                          blobs=[BlobInfoOut(blob_id=b.id, size=b.size) for b in blobs])
 
@@ -123,7 +128,7 @@ def read_case(case_id: str, who: Principal = Depends(current), db: Session = Dep
 def reply(case_id: str, body: EnvelopeIn, who: Principal = Depends(current),
           db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     case = _scoped_case(db, who, case_id)
-    if Status(case.status) is Status.CLOSED:
+    if Status(case.status) is Status.CLOSED or key_retired(db, case):
         raise ProblemError(409)
     row = add_envelope(db, case, body, "r2e", settings)
     audit.record(db, who.staff_id, "dossier.reponse", case.id)
@@ -158,3 +163,72 @@ def read_attachment(case_id: str, blob_id: str, who: Principal = Depends(current
     audit.record(db, who.staff_id, "dossier.piece_jointe", case.id)
     db.commit()
     return Response(content=path.read_bytes(), media_type="application/octet-stream")
+
+
+# --- Rotation des clés ---------------------------------------------------------------------------------
+# Chaque dossier est lié à la clé du référent en vigueur à sa création (« époque »). La rotation ajoute une
+# nouvelle clé pour les nouveaux dossiers ; la destruction d'une ancienne clé (côté référent) limite ce qu'une
+# fuite ultérieure peut exposer. Les deux actions exigent un code TOTP frais (réauthentification).
+
+def _step_up(db: Session, who: Principal, request: Request, code: str) -> Establishment:
+    throttle(request, "key-op", who.staff_id, 10, 60)
+    staff = db.get(Staff, who.staff_id)
+    step = verify_totp(staff.totp_secret or "", code, staff.last_totp_step) if staff else None
+    if step is None:
+        raise ProblemError(401)
+    staff.last_totp_step = step
+    return db.get(Establishment, who.establishment_id)
+
+
+def _key_out(db: Session, est: Establishment, k: ReferentKey) -> KeyOut:
+    counts = dict(db.execute(select(Case.status, func.count()).where(
+        Case.establishment_id == est.id, Case.referent_pub == k.pub).group_by(Case.status)).all())
+    return KeyOut(id=k.id, pub=b64e(k.pub), created_at=_iso(k.created_at),
+                  retired_at=_iso(k.retired_at) if k.retired_at else None,
+                  current=est.referent_pub == k.pub, cases=counts)
+
+
+@router.get("/keys", response_model=KeyListOut)
+def list_keys(who: Principal = Depends(current), db: Session = Depends(get_db)):
+    est = db.get(Establishment, who.establishment_id)
+    rows = db.execute(select(ReferentKey).where(ReferentKey.establishment_id == est.id)
+                      .order_by(ReferentKey.rank)).scalars().all()
+    return KeyListOut(items=[_key_out(db, est, k) for k in rows])
+
+
+@router.post("/keys/rotate", status_code=201, response_model=KeyOut)
+def rotate_key(body: KeyRotateIn, request: Request, who: Principal = Depends(current),
+               db: Session = Depends(get_db)):
+    est = _step_up(db, who, request, body.code)
+    pub = b64d(body.new_pub)
+    if db.execute(select(ReferentKey).where(ReferentKey.establishment_id == est.id,
+                                            ReferentKey.pub == pub)).scalar_one_or_none() is not None:
+        raise ProblemError(409)  # une clé déjà vue (même retirée) n'est jamais réutilisée
+    last = db.execute(select(func.max(ReferentKey.rank)).where(ReferentKey.establishment_id == est.id)).scalar() or 0
+    k = ReferentKey(id=new_uuid(), establishment_id=est.id, pub=pub, rank=last + 1,
+                    created_at=clock.round_to_hour(clock.now()))
+    db.add(k)
+    est.referent_pub = pub
+    audit.record(db, who.staff_id, "cle.rotation", est.id)
+    db.commit()
+    return _key_out(db, est, k)
+
+
+@router.post("/keys/{key_id}/retire", response_model=KeyOut)
+def retire_key(key_id: str, body: KeyRetireIn, request: Request, who: Principal = Depends(current),
+               db: Session = Depends(get_db)):
+    est = _step_up(db, who, request, body.code)
+    k = db.get(ReferentKey, key_id) if is_uuid4(key_id) else None
+    if k is None or k.establishment_id != est.id:
+        raise not_found()
+    if est.referent_pub == k.pub or k.retired_at is not None:
+        raise ProblemError(409)  # on ne détruit pas la clé en vigueur, ni deux fois
+    open_cases = db.execute(select(func.count()).select_from(Case).where(
+        Case.establishment_id == est.id, Case.referent_pub == k.pub,
+        Case.status.in_(["new", "in_review", "awaiting_student"]))).scalar_one()
+    if open_cases:
+        raise ProblemError(409)  # des dossiers ouverts ont encore besoin de cette clé
+    k.retired_at = clock.round_to_hour(clock.now())
+    audit.record(db, who.staff_id, "cle.destruction", est.id)
+    db.commit()
+    return _key_out(db, est, k)

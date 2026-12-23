@@ -6,6 +6,7 @@ import 'package:sentinelle/core/crypto/cryptography_facade.dart';
 import 'package:sentinelle/core/net/api.dart';
 import 'package:sentinelle/core/payload.dart';
 import 'package:sentinelle/core/storage/secure_store.dart';
+import 'package:sentinelle/core/util/b64.dart';
 import 'package:sentinelle/domain/conversation_service.dart';
 import 'package:sentinelle/domain/eraser.dart';
 
@@ -133,6 +134,32 @@ void main() {
     final conv = await other.refresh();
     expect(conv.messages.length, 2);
     expect((conv.messages.first.payload as TextPayload).body, 'Premier');
+  });
+
+  test('rotation des clés du référent : un dossier garde la clé de son époque, même à la récupération', () async {
+    final (server, store, svc) = await setup();
+    final receipt = await svc.submit(await svc.prepare('ABCDEFGHJK'), 'Avant la rotation', const []);
+    final oldCase = server.cases.keys.single;
+    final oldPub = b64e(server.referent.publicKey);
+    await server.rotateReferent();
+    expect(b64e(server.referent.publicKey), isNot(oldPub));
+    // le dossier existant continue d'échanger avec l'ancienne clé
+    await server.referentReply(oldCase, const TextPayload('Réponse sous l\'ancienne clé'));
+    await svc.sendText('Toujours là');
+    expect(server.cases[oldCase]!.referentPub, equals(b64d(oldPub)));
+    // restauration sur un autre appareil après rotation : la clé du DOSSIER est reprise, pas la clé courante
+    final other = CaseService(api: server, crypto: CryptographyFacade(), store: MemorySecureStore());
+    await other.restore(receipt, 'ABCDEFGHJK');
+    final conv = await other.refresh();
+    expect(conv.messages.length, 3);
+    expect((conv.messages[1].payload as TextPayload).body, 'Réponse sous l\'ancienne clé');
+    // un nouveau dossier, lui, est lié à la nouvelle clé
+    final other2 = CaseService(api: server, crypto: CryptographyFacade(), store: MemorySecureStore(), powSolver: (c, b) async => 7);
+    await other2.submit(await other2.prepare('ABCDEFGHJK'), 'Après la rotation', const []);
+    final newCase = server.cases.keys.firstWhere((k) => k != oldCase);
+    expect(server.cases[newCase]!.referentPub, equals(server.referent.publicKey));
+    expect(((await server.referentRead(newCase, 0)) as TextPayload).body, 'Après la rotation');
+    expect(store.data[CaseService.kReferentPub], oldPub);
   });
 
   test('récupération : reçu faux ou dossier absent', () async {

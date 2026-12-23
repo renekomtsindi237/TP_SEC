@@ -1,0 +1,23 @@
+# Portes de qualité sécurité : tests, dépendances vulnérables, analyse statique.
+# (Définie ici ; à exécuter sur GitHub dès le premier push.)
+name: securite
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt -r requirements-console.txt pip-audit bandit
+      - run: python -m pytest tests -q
+      - run: pip-audit -r requirements.txt -r requirements-console.txt
+      - run: bandit -q -r app demo_console -ll
+  navigateur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: node --test referent/tests/crypto.test.mjs

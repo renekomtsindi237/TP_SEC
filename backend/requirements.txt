@@ -1,7 +1,9 @@
-fastapi==0.115.6
-uvicorn==0.34.0
-SQLAlchemy>=2.0,<2.2
-pydantic>=2.9,<3
-PyJWT>=2.8
-argon2-cffi>=23.1
-pyotp>=2.9
+# Versions exactes (chaîne d'approvisionnement : OWASP 2025 A03, 2021 A06, 2017 A9). Mise à jour = revue + `pip-audit`.
+fastapi==0.168.4
+starlette==1.11.2
+uvicorn==0.58.0
+SQLAlchemy==2.1.10
+pydantic==2.14.4
+PyJWT==2.15.1
+argon2-cffi==25.1.0
+pyotp==2.12.5

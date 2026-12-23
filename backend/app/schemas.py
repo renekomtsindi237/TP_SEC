@@ -55,6 +55,7 @@ class CreateCaseIn(Strict):
     case_id: str
     lookup_token: str = Field(max_length=64)
     client_pub: str = Field(max_length=64)
+    referent_pub: str | None = Field(default=None, max_length=64)  # clé du référent utilisée (époque), sinon la courante
     envelope: EnvelopeIn
     pow: PowIn
 
@@ -69,6 +70,13 @@ class CreateCaseIn(Strict):
     @classmethod
     def _b32(cls, v: str) -> str:
         b64d(v, 32)
+        return v
+
+    @field_validator("referent_pub")
+    @classmethod
+    def _rpub(cls, v: str | None) -> str | None:
+        if v is not None:
+            b64d(v, 32)
         return v
 
 
@@ -89,6 +97,7 @@ class CaseCreatedOut(BaseModel):
 
 class StudentMessagesOut(BaseModel):
     status: str
+    referent_pub: str | None = None
     envelopes: list[EnvelopeOut]
 
 
@@ -168,6 +177,7 @@ class CaseDetailOut(BaseModel):
     case_id: str
     status: str
     client_pub: str
+    referent_pub: str | None = None
     envelopes: list[EnvelopeOut]
     blobs: list[BlobInfoOut]
 
@@ -224,6 +234,7 @@ class OkOut(BaseModel):
 class StatsOut(BaseModel):
     cases_by_status: dict[str, int]
     cases_by_week: dict[str, int]
+    alerts_24h: dict[str, int] = {}  # échecs de connexion / MFA, réutilisation de jeton : de quoi alerter
 
 
 class AuditEntryOut(BaseModel):
@@ -239,3 +250,31 @@ class AuditOut(BaseModel):
     chain_valid: bool
     items: list[AuditEntryOut]
     next_cursor: str | None
+
+
+class KeyRotateIn(Strict):
+    new_pub: str = Field(max_length=64)
+    code: str = Field(min_length=6, max_length=6)
+
+    @field_validator("new_pub")
+    @classmethod
+    def _pub(cls, v: str) -> str:
+        b64d(v, 32)
+        return v
+
+
+class KeyRetireIn(Strict):
+    code: str = Field(min_length=6, max_length=6)
+
+
+class KeyOut(BaseModel):
+    id: str
+    pub: str
+    created_at: str
+    retired_at: str | None
+    current: bool
+    cases: dict[str, int]
+
+
+class KeyListOut(BaseModel):
+    items: list[KeyOut]

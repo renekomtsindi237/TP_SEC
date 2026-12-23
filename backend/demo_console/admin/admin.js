@@ -28,6 +28,11 @@ async function load() {
     td.append(rot, " ", inv); tr.append(td); t.append(tr);
   }
   $("#s-est").textContent = String(o.establishments.length);
+  const al = o.stats.alerts_24h || {};
+  const total = Object.values(al).reduce((a, b) => a + b, 0);
+  $("#s-alerts").textContent = String(total);
+  $("#s-alerts").className = total ? "warnc" : "okc";
+  $("#s-alerts-d").textContent = `${al["login.echec"] || 0} échec(s) de connexion · ${al["mfa.echec"] || 0} code(s) faux · ${al["refresh.reutilisation"] || 0} jeton(s) rejoué(s)`;
   $("#s-cases").textContent = String(Object.values(o.stats.cases_by_status).reduce((a, b) => a + b, 0));
   $("#ests").replaceChildren(t);
   const c = o.stats.cases_by_status, max = Math.max(1, ...Object.values(c));

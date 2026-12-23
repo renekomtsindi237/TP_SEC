@@ -168,6 +168,7 @@ class CaseService implements ConversationService {
       envelope: first,
       powChallenge: check.bundle.powChallenge,
       powCounter: counter,
+      referentPub: check.bundle.referentPub, // épingle la clé de l'époque : une rotation ultérieure ne casse rien
     );
     await _store.write(kReceipt, b64e(receipt));
     await _store.write(kReferentPub, check.bundle.referentPub);
@@ -271,15 +272,22 @@ class CaseService implements ConversationService {
   Future<void> restore(String receiptText, String joinCode) async {
     final receipt = _crypto.receiptFromDisplay(receiptText); // FormatException si invalide
     final bundle = await _api.bundle(canonicalJoinCode(joinCode));
-    final session = await _open(receipt, b64d(bundle.referentPub));
+    var session = await _open(receipt, b64d(bundle.referentPub));
+    var pub = bundle.referentPub;
     try {
-      await _api.messages(session.material.caseId, b64e(session.material.lookupToken));
+      final res = await _api.messages(session.material.caseId, b64e(session.material.lookupToken));
+      // Après une rotation, la clé courante de l'établissement n'est plus celle de ce dossier : on prend celle du dossier.
+      final own = res.referentPub;
+      if (own != null && own != pub) {
+        pub = own;
+        session = await _open(receipt, b64d(pub));
+      }
     } on ApiException catch (e) {
       if (e.isNotFound) throw const CaseGoneException();
       rethrow;
     }
     await _store.write(kReceipt, b64e(receipt));
-    await _store.write(kReferentPub, bundle.referentPub);
+    await _store.write(kReferentPub, pub);
     _session = session;
     _lastSeq = -1;
   }

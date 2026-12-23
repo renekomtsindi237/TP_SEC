@@ -1,10 +1,11 @@
 // Espace du référent : tout le déchiffrement se fait dans ce navigateur.
 // Le serveur ne reçoit que des enveloppes chiffrées et ne voit jamais la clé privée.
-import { makeCrypto, b64e, b64d, decodePayload, VerificationError, wrapSecretKey, unwrapSecretKey } from "./crypto.js";
+import { makeCrypto, b64e, b64d, decodePayload, VerificationError, wrapSecretKey, unwrapSecretKey, keyFiles, unwrapRing } from "./crypto.js";
 
 const $ = (s) => document.querySelector(s);
 const enc = new TextEncoder();
-const KEY_STORE = "sentinelle.referent.key";
+const KEY_STORE = "sentinelle.referent.key";      // ancien format : une seule clé
+const RING_STORE = "sentinelle.referent.ring";    // trousseau : une clé par époque (rotation)
 const IDLE_MS = 5 * 60 * 1000;
 const STATUS = { new: "Nouveau", in_review: "En cours", awaiting_student: "En attente de l'élève", resolved: "Résolu", closed: "Clos" };
 const NEXT = { new: ["in_review", "closed"], in_review: ["awaiting_student", "resolved", "closed"],
@@ -13,7 +14,7 @@ const NEXT = { new: ["in_review", "closed"], in_review: ["awaiting_student", "re
 await window.sodiumReady;
 const C = makeCrypto(window.sodium);
 
-const S = { secret: null, pub: null, fp: "", access: null, refresh: null, cases: [], all: [], email: "", current: null,
+const S = { secret: null, pub: null, fp: "", ring: new Map(), access: null, refresh: null, cases: [], all: [], email: "", current: null,
   keys: new Map(), urls: [], poll: null, idle: null, demo: false, pending: null };
 
 // ---------- interface ----------
@@ -76,6 +77,8 @@ for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, reset
 function wipeSession() {
   clearInterval(S.poll);
   clearTimeout(S.idle);
+  for (const s of S.ring.values()) C.wipe(s);
+  S.ring.clear();
   if (S.secret) C.wipe(S.secret);
   for (const k of S.keys.values()) { C.wipe(k.e2r); C.wipe(k.r2e); }
   for (const u of S.urls) URL.revokeObjectURL(u);
@@ -98,9 +101,19 @@ $("#lock").addEventListener("click", () => lock());
 addEventListener("pagehide", () => { if (S.refresh) navigator.sendBeacon?.("/v1/referent/auth/logout", new Blob([JSON.stringify({ refresh_token: S.refresh })], { type: "application/json" })); });
 
 // ---------- étape 1 : la clé ----------
-function savedKey() { try { return JSON.parse(localStorage.getItem(KEY_STORE)); } catch { return null; } }
+function savedFiles() {
+  try { const r = JSON.parse(localStorage.getItem(RING_STORE)); if (r?.v === 2 && Array.isArray(r.keys)) return r.keys; } catch { /* trousseau absent */ }
+  try { const k = JSON.parse(localStorage.getItem(KEY_STORE)); return k ? [k] : []; } catch { return []; }
+}
+function saveFiles(files) { localStorage.setItem(RING_STORE, JSON.stringify({ v: 2, keys: files })); localStorage.removeItem(KEY_STORE); }
+function downloadRing(files, name = "trousseau-referent.json") {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ v: 2, keys: files })], { type: "application/json" }));
+  const a = el("a"); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 function enterKeyStep() {
-  const saved = savedKey();
+  const files = savedFiles();
+  const saved = files.length ? files[files.length - 1] : null;
   $("#f-unlock").classList.toggle("hidden", !saved);
   $("#first").classList.toggle("hidden", !!saved);
   $("#f-activate").classList.remove("hidden");
@@ -118,14 +131,21 @@ for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", (
 });
 $("#forget").addEventListener("click", () => {
   if (confirm("Supprimer la clé enregistrée sur cet appareil ? Sans copie de sauvegarde, les dossiers deviendront illisibles.")) {
-    localStorage.removeItem(KEY_STORE);
+    localStorage.removeItem(KEY_STORE); localStorage.removeItem(RING_STORE);
     enterKeyStep();
   }
 });
 
 function adoptKey(secret) {
-  S.secret = secret;
-  S.pub = C.publicFromSecret(secret);
+  const pub = C.publicFromSecret(secret);
+  adoptRing(new Map([[b64e(pub), secret]]), pub);
+}
+function adoptRing(ring, newest) {
+  for (const s of S.ring.values()) C.wipe(s);
+  S.ring = ring;
+  const pubB64 = newest ? b64e(newest) : [...ring.keys()].pop();   // la plus récente est la dernière du trousseau
+  S.secret = ring.get(pubB64);
+  S.pub = b64d(pubB64);
   S.fp = C.fingerprint(S.pub);
   show("v-login");
   $("#f-login").classList.remove("hidden");
@@ -140,9 +160,9 @@ $("#f-unlock").addEventListener("submit", async (ev) => {
   const btn = ev.submitter;
   busy(btn, true);
   try {
-    const secret = await unwrapSecretKey(savedKey(), $("#unlock-pass").value);
+    const ring = await unwrapRing(savedFiles(), $("#unlock-pass").value);
     $("#unlock-pass").value = "";
-    adoptKey(secret);
+    adoptRing(ring);
   } catch (e) {
     toast(e instanceof VerificationError ? "Phrase secrète incorrecte." : "Fichier de clé illisible.", true);
   } finally { busy(btn, false); }
@@ -152,11 +172,11 @@ $("#f-import").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   try {
     const file = $("#imp-file").files[0];
-    if (!file || file.size > 4096) throw new VerificationError("fichier");
-    const parsed = JSON.parse(await file.text());
-    const secret = await unwrapSecretKey(parsed, $("#imp-pass").value);
-    localStorage.setItem(KEY_STORE, JSON.stringify(parsed));
-    adoptKey(secret);
+    if (!file || file.size > 65536) throw new VerificationError("fichier");
+    const files = keyFiles(JSON.parse(await file.text()));
+    const ring = await unwrapRing(files, $("#imp-pass").value);
+    saveFiles(files);
+    adoptRing(ring);
   } catch {
     toast("Clé non importée : fichier invalide ou phrase secrète incorrecte.", true);
   }
@@ -191,10 +211,8 @@ $("#f-activate2").addEventListener("submit", async (ev) => {
     const { kp, token, keyPass } = S.pending;
     await raw("/activation/confirm", { method: "POST", auth: false, body: { invitation_token: token, code: $("#act-code").value.trim() } });
     const file = await wrapSecretKey(kp.secretKey, kp.publicKey, keyPass);
-    localStorage.setItem(KEY_STORE, JSON.stringify(file));
-    const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
-    const a = el("a"); a.href = url; a.download = "cle-referent.json"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    saveFiles([file]);
+    downloadRing([file], "cle-referent.json");
     S.pending = null;
     $("#act-code").value = ""; $("#act-token").value = ""; $("#act-key-pass").value = "";
     toast("Compte activé. Une copie chiffrée de la clé a été téléchargée : conservez-la ailleurs.");
@@ -292,8 +310,14 @@ function renderList() {
   }));
 }
 
-async function sessionKeysFor(caseId, clientPubB64) {
-  if (!S.keys.has(caseId)) S.keys.set(caseId, await C.sessionKeys(S.secret, b64d(clientPubB64), caseId));
+class KeyMissing extends Error {}
+// La clé qui protège un dossier est celle de l'époque où il a été créé (rotation des clés).
+async function sessionKeysFor(caseId, clientPubB64, referentPubB64) {
+  if (!S.keys.has(caseId)) {
+    const secret = referentPubB64 ? S.ring.get(referentPubB64) : S.secret;
+    if (!secret) throw new KeyMissing();
+    S.keys.set(caseId, await C.sessionKeys(secret, b64d(clientPubB64), caseId));
+  }
   return S.keys.get(caseId);
 }
 
@@ -302,7 +326,13 @@ async function openCase(id, keepScroll = false) {
   renderList();
   let detail;
   try { detail = await api("/cases/" + id); } catch { toast("Dossier introuvable.", true); return; }
-  const keys = await sessionKeysFor(id, detail.client_pub);
+  let keys;
+  try { keys = await sessionKeysFor(id, detail.client_pub, detail.referent_pub); }
+  catch (e) {
+    if (!(e instanceof KeyMissing)) throw e;
+    $("#detail").replaceChildren(el("div", "empty", "La clé de ce dossier n'est plus disponible dans ce navigateur : elle a été détruite, ou le trousseau importé ne la contient pas. Le contenu reste illisible, même pour nous."));
+    return;
+  }
   const detailBox = $("#detail");
   const oldThread = $("#thread");
   const scroll = oldThread ? oldThread.scrollTop : 0;
@@ -408,6 +438,99 @@ async function renderPayload(bubble, p, caseId) {
   });
   bubble.append(btn);
 }
+
+// ---------- clés : rotation et destruction ----------
+// Rotation : nouvelle paire créée dans ce navigateur, clé publique enregistrée (code TOTP frais exigé).
+// Les nouveaux dossiers utilisent la nouvelle clé ; les anciens gardent la leur. Destruction : la clé secrète d'une
+// époque dont tous les dossiers sont terminés est effacée ici ; ces dossiers deviennent illisibles pour tous, sauf l'élève.
+const wipeCache = () => { for (const k of S.keys.values()) { C.wipe(k.e2r); C.wipe(k.r2e); } S.keys.clear(); };
+async function openKeys() {
+  S.current = null;
+  renderList();
+  for (const x of document.querySelectorAll(".navbtn")) x.classList.toggle("on", x.id === "nav-keys");
+  let list;
+  try { list = (await api("/keys")).items; } catch { toast("Liste des clés indisponible.", true); return; }
+  const wrap = el("div", "keys");
+  wrap.append(el("h2", "", "Clés de chiffrement"));
+  wrap.append(el("p", "note", "Chaque dossier est protégé par la clé en vigueur le jour de sa création. Une rotation protège les nouveaux dossiers par une nouvelle clé. Détruire une ancienne clé rend ses dossiers illisibles pour quiconque volerait ensuite votre trousseau ou votre phrase secrète."));
+  for (const k of list) wrap.append(keyCard(k));
+  wrap.append(rotateForm());
+  const bk = el("button", "btn", "Télécharger une sauvegarde du trousseau");
+  bk.type = "button";
+  bk.addEventListener("click", () => downloadRing(savedFiles()));
+  wrap.append(bk);
+  $("#detail").replaceChildren(wrap);
+}
+function keyCard(k) {
+  const open = (k.cases.new || 0) + (k.cases.in_review || 0) + (k.cases.awaiting_student || 0);
+  const done = (k.cases.resolved || 0) + (k.cases.closed || 0);
+  const card = el("div", "keycard");
+  const head = el("div", "row");
+  head.append(el("b", "mono", C.fingerprint(b64d(k.pub))),
+    el("span", "pill " + (k.retired_at ? "closed" : k.current ? "resolved" : "in_review"), k.retired_at ? "Détruite" : k.current ? "En vigueur" : "Ancienne"));
+  card.append(head, el("div", "dim", `Créée le ${when(k.created_at)} · ${open} dossier${open > 1 ? "s" : ""} ouvert${open > 1 ? "s" : ""} · ${done} terminé${done > 1 ? "s" : ""} · ${S.ring.has(k.pub) ? "présente dans ce navigateur" : "absente de ce navigateur"}`));
+  if (!k.current && !k.retired_at && S.ring.has(k.pub)) {
+    if (open > 0) { card.append(el("div", "dim", "Elle sert encore : terminez ou fermez ces dossiers avant de la détruire.")); return card; }
+    const f = el("form", "inline");
+    const code = el("input"); code.type = "text"; code.inputMode = "numeric"; code.maxLength = 6; code.placeholder = "Code à 6 chiffres"; code.autocomplete = "one-time-code"; code.setAttribute("aria-label", "Code d'authentification");
+    const go = el("button", "btn danger", "Détruire définitivement"); go.type = "submit";
+    f.append(code, go);
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (!confirm("Détruire définitivement cette clé ? Ses dossiers ne pourront plus jamais être lus depuis cet espace. Pensez à détruire aussi vos anciennes sauvegardes du trousseau.")) return;
+      go.disabled = true;
+      try {
+        await api(`/keys/${k.id}/retire`, { method: "POST", body: { code: code.value.trim() } });
+        const secret = S.ring.get(k.pub);
+        if (secret) C.wipe(secret);
+        S.ring.delete(k.pub);
+        wipeCache();
+        saveFiles(savedFiles().filter((x) => b64e(b64d(x.pub)) !== k.pub));
+        toast("Clé détruite. Détruisez aussi les anciennes sauvegardes du trousseau.");
+        await openKeys();
+      } catch (e) {
+        toast(e.status === 401 ? "Code incorrect ou déjà utilisé : attendez le prochain." : e.status === 409 ? "Cette clé sert encore." : "Destruction refusée.", true);
+        go.disabled = false;
+      }
+    });
+    card.append(f);
+  }
+  return card;
+}
+function rotateForm() {
+  const f = el("form", "keycard rotate");
+  f.append(el("b", "", "Faire une rotation"), el("div", "dim", "Une nouvelle clé est créée dans ce navigateur, protégée par votre phrase secrète. Communiquez ensuite sa nouvelle empreinte dans l'établissement."));
+  const pass = el("input"); pass.type = "password"; pass.placeholder = "Votre phrase secrète"; pass.autocomplete = "current-password"; pass.setAttribute("aria-label", "Phrase secrète");
+  const code = el("input"); code.type = "text"; code.inputMode = "numeric"; code.maxLength = 6; code.placeholder = "Code à 6 chiffres"; code.autocomplete = "one-time-code"; code.setAttribute("aria-label", "Code d'authentification");
+  const go = el("button", "btn pri", "Créer une nouvelle clé"); go.type = "submit";
+  const row = el("div", "inline"); row.append(pass, code, go);
+  f.append(row);
+  f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    go.disabled = true;
+    const before = savedFiles();
+    try {
+      await unwrapSecretKey(before[before.length - 1], pass.value);        // vérifie la phrase secrète
+      const kp = C.generateKeypair();
+      const file = await wrapSecretKey(kp.secretKey, kp.publicKey, pass.value);
+      saveFiles([...before, file]);                                       // d'abord en local : jamais de clé publiée sans secret
+      try { await api("/keys/rotate", { method: "POST", body: { new_pub: b64e(kp.publicKey), code: code.value.trim() } }); }
+      catch (e) { saveFiles(before); throw e; }
+      S.ring.set(b64e(kp.publicKey), kp.secretKey);
+      S.secret = kp.secretKey; S.pub = kp.publicKey; S.fp = C.fingerprint(kp.publicKey);
+      $("#fp-badge").textContent = S.fp;
+      downloadRing(savedFiles());
+      toast("Nouvelle clé en vigueur : " + S.fp + ". Sauvegarde du trousseau téléchargée.");
+      await openKeys();
+    } catch (e) {
+      toast(e instanceof VerificationError ? "Phrase secrète incorrecte." : e.status === 401 ? "Code incorrect ou déjà utilisé : attendez le prochain." : "Rotation refusée.", true);
+      go.disabled = false;
+    }
+  });
+  return f;
+}
+$("#nav-keys").addEventListener("click", () => openKeys());
+for (const b of document.querySelectorAll(".navbtn[data-filter]")) b.addEventListener("click", () => $("#nav-keys").classList.remove("on"));
 
 // ---------- démarrage ----------
 $("#host").textContent = location.host;

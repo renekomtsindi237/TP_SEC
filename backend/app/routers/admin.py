@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -122,7 +123,12 @@ def stats(who: Principal = Depends(current), db: Session = Depends(get_db)):
         by_status[status] += 1
         year, week, _ = created.isocalendar()
         by_week[f"{year}-W{week:02d}"] += 1
-    return StatsOut(cases_by_status=dict(by_status), cases_by_week=dict(sorted(by_week.items())))
+    since = clock.now() - timedelta(hours=24)
+    alerts = {a: 0 for a in ("login.echec", "mfa.echec", "refresh.reutilisation")}
+    for (action,) in db.execute(select(AuditEntry.action).where(AuditEntry.at >= since,
+                                                                AuditEntry.action.in_(list(alerts)))):
+        alerts[action] += 1
+    return StatsOut(cases_by_status=dict(by_status), cases_by_week=dict(sorted(by_week.items())), alerts_24h=alerts)
 
 
 @router.get("/audit", response_model=AuditOut)

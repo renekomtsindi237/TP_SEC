@@ -13,11 +13,11 @@ from ..config import Settings
 from ..deps import get_db, get_settings, ip_limit, student_case
 from ..domain import Status, accepts_messages
 from ..errors import ProblemError, not_found
-from ..models import Blob, Case, Envelope, Establishment
+from ..models import Blob, Case, Envelope, Establishment, ReferentKey
 from ..schemas import (BlobCreatedOut, BundleOut, CaseCreatedOut, CreateCaseIn, EnvelopeIn,
                        EnvelopeOut, EstablishmentHit, StudentMessagesOut)
 from ..security import b64d, b64e, is_uuid4, new_uuid, pow_challenge, pow_valid, sha256_hex
-from ..services import (add_envelope, blob_path, envelope_out, fold, join_code_hash, purge_case)
+from ..services import (add_envelope, blob_path, envelope_out, fold, join_code_hash, key_retired, purge_case)
 
 router = APIRouter(prefix="/v1/public", tags=["public"])
 # Forme tolérée : lettres, chiffres, espaces, tirets (ancien code de 10 caractères ou quatre mots) ; l'application envoie la forme canonique.
@@ -75,9 +75,18 @@ def create_case(body: CreateCaseIn, request: Request, x_join_code: str | None = 
         raise ProblemError(422)
     if db.get(Case, body.case_id) is not None:
         raise ProblemError(409)
+    pinned = est.referent_pub
+    if body.referent_pub is not None:
+        wanted = b64d(body.referent_pub)
+        known = db.execute(select(ReferentKey).where(ReferentKey.establishment_id == est.id,
+                                                     ReferentKey.pub == wanted,
+                                                     ReferentKey.retired_at.is_(None))).scalar_one_or_none()
+        if known is None:
+            raise ProblemError(409)  # clé retournée entre-temps : l'application redemande le « bundle »
+        pinned = wanted
     moment = clock.round_to_hour(clock.now())
     case = Case(id=body.case_id, establishment_id=est.id,
-                lookup_hash=sha256_hex(b64d(body.lookup_token)), client_pub=b64d(body.client_pub),
+                lookup_hash=sha256_hex(b64d(body.lookup_token)), client_pub=b64d(body.client_pub), referent_pub=pinned,
                 status=Status.NEW.value, created_at=moment, updated_at=moment)
     db.add(case)
     db.flush()
@@ -92,13 +101,14 @@ def list_messages(after: int = -1, case: Case = Depends(student_case), db: Sessi
         raise ProblemError(422)
     rows = db.execute(select(Envelope).where(Envelope.case_id == case.id, Envelope.seq > after)
                       .order_by(Envelope.seq).limit(200)).scalars()
-    return StudentMessagesOut(status=case.status, envelopes=[envelope_out(e) for e in rows])
+    return StudentMessagesOut(status=case.status, referent_pub=b64e(case.referent_pub) if case.referent_pub else None,
+                              envelopes=[envelope_out(e) for e in rows])
 
 
 @router.post("/cases/{case_id}/messages", status_code=201, response_model=EnvelopeOut)
 def post_message(body: EnvelopeIn, case: Case = Depends(student_case), db: Session = Depends(get_db),
                  settings: Settings = Depends(get_settings)):
-    if not accepts_messages(Status(case.status)):
+    if not accepts_messages(Status(case.status)) or key_retired(db, case):
         raise ProblemError(409)
     row = add_envelope(db, case, body, "e2r", settings)
     if case.status == Status.AWAITING_STUDENT.value:

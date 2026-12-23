@@ -5,7 +5,7 @@ from sqlalchemy.engine import Engine
 
 from . import errors
 from .config import Settings
-from .db import Base, make_engine, make_session_factory
+from .db import Base, make_engine, make_session_factory, migrate
 from .middleware import SecurityMiddleware
 from .ratelimit import RateLimiter
 from .routers import admin, public, referent
@@ -17,6 +17,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     settings = settings or Settings.from_env()
     engine = engine or make_engine(settings.database_url)
     Base.metadata.create_all(engine)
+    migrate(engine)
     ensure_blob_dir(settings)
 
     app = FastAPI(title="Sentinelle API", version="1.0.0",

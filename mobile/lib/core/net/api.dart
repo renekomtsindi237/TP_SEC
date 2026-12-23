@@ -65,9 +65,12 @@ class EnvelopeDto {
 }
 
 class MessagesResult {
-  const MessagesResult(this.status, this.envelopes);
+  const MessagesResult(this.status, this.envelopes, {this.referentPub});
   final String status;
   final List<EnvelopeDto> envelopes;
+
+  /// Clé du référent qui protège CE dossier (celle de l'époque de sa création), après rotation éventuelle.
+  final String? referentPub;
 }
 
 /// Points d'accès élève du serveur (docs/07 §2.1, backend/openapi.json).
@@ -82,6 +85,7 @@ abstract class SentinelleApi {
     required EnvelopeDto envelope,
     required String powChallenge,
     required int powCounter,
+    String? referentPub,
   });
   Future<MessagesResult> messages(String caseId, String lookupToken, {int after = -1});
   Future<void> postMessage(String caseId, String lookupToken, EnvelopeDto envelope);
@@ -142,6 +146,7 @@ class HttpSentinelleApi implements SentinelleApi {
     required EnvelopeDto envelope,
     required String powChallenge,
     required int powCounter,
+    String? referentPub,
   }) async {
     await _send(() => _http.post(
           _u('/cases'),
@@ -150,6 +155,7 @@ class HttpSentinelleApi implements SentinelleApi {
             'case_id': caseId,
             'lookup_token': lookupToken,
             'client_pub': clientPub,
+            'referent_pub': ?referentPub,
             'envelope': envelope.toJson(),
             'pow': {'challenge': powChallenge, 'counter': powCounter},
           }),
@@ -164,6 +170,7 @@ class HttpSentinelleApi implements SentinelleApi {
     return MessagesResult(
       m['status'] as String,
       [for (final e in m['envelopes'] as List) EnvelopeDto.fromJson((e as Map).cast<String, Object?>())],
+      referentPub: m['referent_pub'] as String?,
     );
   }
 

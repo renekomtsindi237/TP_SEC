@@ -116,7 +116,7 @@ Avant chiffrement, **côté client** : suppression EXIF/GPS des images, ré-enco
 | **Activation** | Le référent définit son mot de passe, enrôle le TOTP, l'app génère **RK** localement ; `RK_pub` est publiée ; **RK_priv ne quitte jamais l'appareil** |
 | **Vérification** | L'empreinte (BLAKE2b-256 de `RK_pub`, affichée en 8 groupes de 4 caractères) est lue à voix haute / imprimée sur l'affiche de l'établissement. L'élève peut la comparer |
 | **Sauvegarde** | Facultative : export `RK_priv` chiffré (Argon2id + XChaCha20-Poly1305) sur support choisi par le référent |
-| **Rotation** | Annuelle ou sur suspicion : nouvelle paire ; les anciens dossiers restent lisibles tant que l'ancienne clé est conservée, puis sont archivés/purgés |
+| **Rotation** | **Implémentée** ([22](22-rotation-des-cles.md)) : nouvelle paire par époque, dossiers liés à la clé de leur époque, destruction d'une ancienne clé quand ses dossiers sont terminés ; code TOTP frais exigé, journal d'audit |
 | **Révocation** | L'admin désactive le compte ; le serveur retire la clé publique des nouveaux bundles. Les dossiers existants sont à ré-emballer (feuille de route : multi-destinataires) |
 | **Perte** | Sans sauvegarde, les dossiers existants sont illisibles : **comportement voulu** (zero-knowledge), à expliquer aux référents |
 
@@ -133,6 +133,8 @@ Avant chiffrement, **côté client** : suppression EXIF/GPS des images, ré-enco
 | Sauvegarde du référent attaquée hors ligne | Argon2id + phrase de passe longue imposée (mesure de force) |
 
 ## 9. Évolution : secret de transmission parfait (feuille de route)
+
+> **Mis à jour** : la rotation des clés **par époque** est livrée ([22](22-rotation-des-cles.md)). Elle limite la portée d'une fuite de clé, mais ne remplace pas un secret de transmission parfait par message, décrit ci-dessous.
 
 La v1 dérive des clés statiques par dossier : si `RK_priv` fuit, les messages passés sont lisibles. La v2 introduira un **Double Ratchet** (ou **MLS**/`libsignal` si l'intégration Flutter le permet) pour un secret de transmission parfait et une sécurité post-compromission. Choix assumé en v1 : **simplicité et correction d'abord** ; une implémentation de ratchet faite en une nuit serait un risque plus grand que l'absence de la propriété. Détail : [ADR-004](13-decisions-adr.md).
 

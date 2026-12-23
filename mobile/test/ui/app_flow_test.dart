@@ -353,6 +353,66 @@ void main() {
       expect(find.text('Un élève me menace'), findsOneWidget);
     });
 
+    testWidgets('choisir son établissement par son nom, sans connaître le code', (t) async {
+      final h = await Harness.create();
+      await pumpApp(t, h);
+      await unlock(t);
+      await tapKey(t, 'home-new');
+      // moins de trois lettres : aucune requête
+      await t.enterText(find.byKey(const Key('school-search')), 'ly');
+      await t.pump(const Duration(seconds: 1));
+      expect(h.server.searchCalls, 0);
+      // « edouard » (sans accent ni majuscule) trouve « Lycée Édouard Branly »
+      await t.enterText(find.byKey(const Key('school-search')), 'edouard');
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      expect(h.server.searchCalls, 1);
+      expect(find.text('Lycée Édouard Branly'), findsOneWidget);
+      await t.tap(find.byKey(const Key('school-hit-0')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('school-chosen')), findsOneWidget);
+      expect(find.byKey(const Key('report-code')), findsNothing);
+      await t.enterText(find.byKey(const Key('report-text')), 'Un élève me menace');
+      await tapKey(t, 'report-continue');
+      expect(find.byKey(const Key('fingerprint')), findsOneWidget);
+      await tapKey(t, 'report-send');
+      expect(h.server.cases.length, 1);
+    });
+
+    testWidgets('nom introuvable : message clair, le code reste possible', (t) async {
+      final h = await Harness.create();
+      await pumpApp(t, h);
+      await unlock(t);
+      await tapKey(t, 'home-new');
+      await t.enterText(find.byKey(const Key('school-search')), 'zzzzz');
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Aucun établissement trouvé'), findsOneWidget);
+      expect(find.byKey(const Key('report-code')), findsOneWidget);
+      h.server.offline = true;
+      await t.enterText(find.byKey(const Key('school-search')), 'lycee');
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Recherche impossible'), findsOneWidget);
+    });
+
+    testWidgets('récupérer un dossier en choisissant son établissement par son nom', (t) async {
+      final h = await withCase(t);
+      final receipt = (await h.controller.realService.receiptDisplay())!;
+      final other = await Harness.create(server: h.server);
+      await pumpApp(t, other);
+      await unlock(t);
+      await tapKey(t, 'home-restore');
+      await t.enterText(find.byKey(const Key('restore-receipt')), receipt);
+      await t.enterText(find.byKey(const Key('school-search')), 'branly');
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('school-hit-0')));
+      await t.pumpAndSettle();
+      await tapKey(t, 'restore-go');
+      expect(find.text('Un élève me menace'), findsOneWidget);
+    });
+
     testWidgets('saisie des mots : aide en direct, reçu tapé en majuscules et sans accents', (t) async {
       final h = await Harness.create();
       await pumpApp(t, h);

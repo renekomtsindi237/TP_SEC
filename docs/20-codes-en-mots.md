@@ -42,3 +42,12 @@ Les **anciens formats restent acceptés** (code de 10 caractères, reçu de 26 c
 
 - Douze mots restent plus longs à retenir que les quatre du code : c'est le prix de 128 bits. Les écrire sur papier est recommandé (l'écran le dit).
 - La liste n'a pas été relue par un locuteur natif au-delà d'un filtre de mots sensibles : à faire avant un déploiement réel.
+
+## Choix de l'établissement par son nom
+
+Le code en mots reste valable, mais l'élève n'est plus obligé de le connaître : il tape les premières lettres du nom de son établissement et touche le résultat.
+
+- `GET /v1/public/establishments/search?q=` : trois lettres au moins, huit résultats au plus, sans accents ni majuscules, limité par IP (30 par minute). Ne renvoie que `id` et `name`, uniquement pour les établissements actifs qui ont un référent. Aucun code, aucune clé, aucune empreinte.
+- L'application envoie ensuite `X-Join-Code: est:<identifiant>` à la place du code. Le serveur accepte les deux formes. L'empreinte de la clé du référent reste à comparer avant l'envoi : c'est elle, et non le code, qui protège contre un mauvais destinataire.
+- Compromis assumé : le code n'est plus une barrière contre l'envoi de signalements indésirables (spam) vers un référent ; la limite par IP, le renouvellement du code et la possibilité de désactiver un établissement restent les freins. La confidentialité des dossiers ne change pas, elle repose sur le chiffrement.
+- Conséquence : la liste des établissements qui utilisent Sentinelle est consultable. C'est peu sensible ; une option « non listé » reste possible (non faite).

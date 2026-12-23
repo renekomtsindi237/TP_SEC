@@ -15,9 +15,9 @@ from ..domain import Status, accepts_messages
 from ..errors import ProblemError, not_found
 from ..models import Blob, Case, Envelope, Establishment
 from ..schemas import (BlobCreatedOut, BundleOut, CaseCreatedOut, CreateCaseIn, EnvelopeIn,
-                       EnvelopeOut, StudentMessagesOut)
+                       EnvelopeOut, EstablishmentHit, StudentMessagesOut)
 from ..security import b64d, b64e, is_uuid4, new_uuid, pow_challenge, pow_valid, sha256_hex
-from ..services import (add_envelope, blob_path, envelope_out, join_code_hash, purge_case)
+from ..services import (add_envelope, blob_path, envelope_out, fold, join_code_hash, purge_case)
 
 router = APIRouter(prefix="/v1/public", tags=["public"])
 # Forme tolérée : lettres, chiffres, espaces, tirets (ancien code de 10 caractères ou quatre mots) ; l'application envoie la forme canonique.
@@ -25,13 +25,33 @@ _CODE_RE = re.compile(r"^[A-Za-z0-9 _.\-]{6,64}$")
 
 
 def _establishment_by_code(db: Session, settings: Settings, code: str | None) -> Establishment:
-    if not code or not _CODE_RE.match(code):
+    """Établissement désigné par son code (quatre mots) ou, après une recherche par nom, par « est:<identifiant> »."""
+    if code and code.startswith("est:"):
+        ident = code[4:]
+        est = db.get(Establishment, ident) if is_uuid4(ident) else None
+    elif not code or not _CODE_RE.match(code):
         raise not_found()
-    est = db.execute(select(Establishment).where(
-        Establishment.join_code_hash == join_code_hash(settings.server_secret, code))).scalar_one_or_none()
+    else:
+        est = db.execute(select(Establishment).where(
+            Establishment.join_code_hash == join_code_hash(settings.server_secret, code))).scalar_one_or_none()
     if est is None or not est.active or est.referent_pub is None:
         raise not_found()
     return est
+
+
+@router.get("/establishments/search", response_model=list[EstablishmentHit],
+            dependencies=[Depends(ip_limit("search", "search_per_min_per_ip", 60))])
+def search_establishments(q: str = "", db: Session = Depends(get_db)):
+    """Recherche par nom (sans accents ni majuscules). Trois lettres au moins ; huit résultats au plus ;
+    seuls les établissements actifs qui ont un référent sont listés. Ne révèle ni code ni clé."""
+    needle = fold(q).strip()
+    if len(needle) < 3 or len(q) > 80:
+        return []
+    rows = db.execute(select(Establishment).where(Establishment.active.is_(True))
+                      .where(Establishment.referent_pub.is_not(None)).limit(5000)).scalars().all()
+    hits = sorted((e for e in rows if needle in fold(e.name)),
+                  key=lambda e: (not fold(e.name).startswith(needle), e.name.lower()))
+    return [EstablishmentHit(id=e.id, name=e.name) for e in hits[:8]]
 
 
 @router.get("/establishments/bundle", response_model=BundleOut,

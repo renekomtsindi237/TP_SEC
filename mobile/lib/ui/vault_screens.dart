@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
+import '../core/net/api.dart' show EstablishmentHit;
 import '../core/payload.dart';
 import '../domain/conversation_service.dart';
 import 'guard.dart';
@@ -285,6 +286,116 @@ class _AttachTile extends StatelessWidget {
   }
 }
 
+/// Choix de l'établissement par son nom : recherche après trois lettres (avec une courte pause), liste de
+/// résultats à toucher. Le choix est rendu sous la forme « est:identifiant » que le serveur accepte à la
+/// place du code ; l'élève peut aussi saisir le code à la place.
+class SchoolPicker extends StatefulWidget {
+  const SchoolPicker({super.key, required this.onChanged});
+  final ValueChanged<String?> onChanged;
+  @override
+  State<SchoolPicker> createState() => _SchoolPickerState();
+}
+
+class _SchoolPickerState extends State<SchoolPicker> {
+  final _q = TextEditingController();
+  Timer? _debounce;
+  List<EstablishmentHit> _hits = const [];
+  EstablishmentHit? _chosen;
+  bool _searching = false;
+  bool _failed = false;
+  int _seq = 0;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _typed(String value) {
+    _debounce?.cancel();
+    if (value.trim().length < 3) {
+      setState(() {
+        _hits = const [];
+        _failed = false;
+        _searching = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 450), () => _search(value.trim()));
+  }
+
+  Future<void> _search(String value) async {
+    final mine = ++_seq;
+    setState(() {
+      _searching = true;
+      _failed = false;
+    });
+    try {
+      final hits = await AppScope.of(context).service.searchEstablishments(value);
+      if (mounted && mine == _seq) setState(() => _hits = hits);
+    } catch (_) {
+      if (mounted && mine == _seq) {
+        setState(() {
+          _hits = const [];
+          _failed = true;
+        });
+      }
+    } finally {
+      if (mounted && mine == _seq) setState(() => _searching = false);
+    }
+  }
+
+  void _choose(EstablishmentHit hit) {
+    setState(() {
+      _chosen = hit;
+      _hits = const [];
+    });
+    widget.onChanged(hit.ref);
+  }
+
+  void _clear() {
+    setState(() {
+      _chosen = null;
+      _q.clear();
+    });
+    widget.onChanged(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = _chosen;
+    if (chosen != null) {
+      return Card(
+        key: const Key('school-chosen'),
+        child: ListTile(
+          leading: const Icon(Icons.check_circle_rounded, color: Colors.green),
+          title: Text(chosen.name),
+          trailing: TextButton(key: const Key('school-clear'), onPressed: _clear, child: const Text('Changer')),
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        key: const Key('school-search'),
+        controller: _q,
+        onChanged: _typed,
+        textCapitalization: TextCapitalization.none,
+        autocorrect: false,
+        enableIMEPersonalizedLearning: false,
+        enableSuggestions: false,
+        decoration: const InputDecoration(labelText: 'Nom de votre établissement', hintText: 'Tapez les premières lettres', prefixIcon: Icon(Icons.search_rounded)),
+      ),
+      if (_searching) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+      if (_failed) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Recherche impossible pour le moment. Saisissez le code à la place.')),
+      if (!_searching && !_failed && _hits.isEmpty && _q.text.trim().length >= 3)
+        const Padding(padding: EdgeInsets.only(top: 8), child: Text('Aucun établissement trouvé. Essayez un autre mot du nom, ou saisissez le code.')),
+      for (var i = 0; i < _hits.length; i++)
+        ListTile(key: Key('school-hit-$i'), dense: true, leading: const Icon(Icons.school_outlined), title: Text(_hits[i].name), onTap: () => _choose(_hits[i])),
+    ]);
+  }
+}
+
 class NewReportScreen extends StatefulWidget {
   const NewReportScreen({super.key});
   @override
@@ -294,6 +405,7 @@ class NewReportScreen extends StatefulWidget {
 class _NewReportScreenState extends State<NewReportScreen> {
   final _code = TextEditingController();
   final _text = TextEditingController();
+  String? _school; // « est:identifiant » si l'établissement a été choisi par son nom
   final List<Attachment> _files = [];
   ReportCheck? _check;
   bool _busy = false;
@@ -308,13 +420,13 @@ class _NewReportScreenState extends State<NewReportScreen> {
 
   Future<void> _verify() async {
     if (_text.text.trim().isEmpty) return setState(() => _error = 'Écrivez au moins quelques mots.');
-    if (_code.text.trim().isEmpty) return setState(() => _error = 'Saisissez le code de votre établissement.');
+    if (_school == null && _code.text.trim().isEmpty) return setState(() => _error = 'Choisissez votre établissement ou saisissez son code.');
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final check = await AppScope.of(context).service.prepare(_code.text);
+      final check = await AppScope.of(context).service.prepare(_school ?? _code.text);
       if (mounted) setState(() => _check = check);
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -346,10 +458,16 @@ class _NewReportScreenState extends State<NewReportScreen> {
       appBar: vaultBar(context, 'Signalement'),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         if (check == null) ...[
-          const Text('Code de l\'établissement', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text('Votre établissement', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Quatre mots, affichés dans votre établissement')),
-          WordsHint(controller: _code, expected: 4),
+          SchoolPicker(onChanged: (v) => setState(() => _school = v)),
+          if (_school == null) ...[
+            const SizedBox(height: 12),
+            const Text('ou, si vous avez le code :'),
+            const SizedBox(height: 6),
+            TextField(key: const Key('report-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Quatre mots, affichés dans votre établissement')),
+          ],
+          if (_school == null) WordsHint(controller: _code, expected: 4),
           const SizedBox(height: 20),
           const Text('Que s\'est-il passé ?', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -460,6 +578,7 @@ class RestoreScreen extends StatefulWidget {
 class _RestoreScreenState extends State<RestoreScreen> {
   final _receipt = TextEditingController();
   final _code = TextEditingController();
+  String? _school;
   bool _busy = false;
   String? _error;
 
@@ -476,7 +595,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
       _error = null;
     });
     try {
-      await AppScope.of(context).service.restore(_receipt.text, _code.text);
+      await AppScope.of(context).service.restore(_receipt.text, _school ?? _code.text);
       if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const ConversationScreen()));
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -493,8 +612,12 @@ class _RestoreScreenState extends State<RestoreScreen> {
         TextField(key: const Key('restore-receipt'), controller: _receipt, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.multiline, minLines: 3, maxLines: 6, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Reçu (12 mots)', hintText: 'Tapez vos 12 mots, dans l\'ordre')),
         WordsHint(controller: _receipt, expected: kReceiptWords, legacyOk: true),
         const SizedBox(height: 12),
-        TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Code de l\'établissement (4 mots)')),
-        WordsHint(controller: _code, expected: 4),
+        SchoolPicker(onChanged: (v) => setState(() => _school = v)),
+        if (_school == null) ...[
+          const SizedBox(height: 12),
+          TextField(key: const Key('restore-code'), controller: _code, textCapitalization: TextCapitalization.none, keyboardType: TextInputType.visiblePassword, autocorrect: false, enableIMEPersonalizedLearning: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'ou code de l\'établissement (4 mots)')),
+          WordsHint(controller: _code, expected: 4),
+        ],
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, key: const Key('error'), style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 20),
         _busy ? const Center(child: CircularProgressIndicator()) : FilledButton(key: const Key('restore-go'), onPressed: _restore, child: const Text('Retrouver')),

@@ -72,6 +72,11 @@ class CreateCaseIn(Strict):
         return v
 
 
+class EstablishmentHit(BaseModel):
+    id: str
+    name: str
+
+
 class BundleOut(BaseModel):
     referent_pub: str
     pow_challenge: str

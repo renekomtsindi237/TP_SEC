@@ -48,6 +48,8 @@ String? legacyJoinCode(String input) {
 /// Forme envoyée au serveur : ancien code en majuscules, ou quatre mots reconnus joints par « - ».
 /// Les mots non reconnus sont conservés tels quels (le serveur répondra « inconnu » sans rien révéler).
 String canonicalJoinCode(String input) {
+  final t = input.trim();
+  if (t.startsWith('est:')) return t; // établissement choisi par son nom
   final legacy = legacyJoinCode(input);
   if (legacy != null) return legacy;
   return wordTokens(input).map((t) {

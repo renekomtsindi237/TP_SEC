@@ -17,6 +17,15 @@ class OfflineException implements Exception {
   const OfflineException();
 }
 
+class EstablishmentHit {
+  const EstablishmentHit({required this.id, required this.name});
+  final String id;
+  final String name;
+
+  /// Référence envoyée à la place du code : le serveur la reconnaît au préfixe « est: ».
+  String get ref => 'est:$id';
+}
+
 class Bundle {
   const Bundle({required this.referentPub, required this.powChallenge, required this.powBits});
   final String referentPub; // base64url
@@ -63,6 +72,7 @@ class MessagesResult {
 
 /// Points d'accès élève du serveur (docs/07 §2.1, backend/openapi.json).
 abstract class SentinelleApi {
+  Future<List<EstablishmentHit>> searchEstablishments(String query);
   Future<Bundle> bundle(String joinCode);
   Future<void> createCase({
     required String joinCode,
@@ -104,6 +114,13 @@ class HttpSentinelleApi implements SentinelleApi {
 
   Map<String, Object?> _json(http.Response r) =>
       jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, Object?>;
+
+  @override
+  Future<List<EstablishmentHit>> searchEstablishments(String query) async {
+    final r = await _send(() => _http.get(_u('/establishments/search', {'q': query})));
+    final list = jsonDecode(utf8.decode(r.bodyBytes)) as List<Object?>;
+    return [for (final m in list.cast<Map<String, Object?>>()) EstablishmentHit(id: m['id'] as String, name: m['name'] as String)];
+  }
 
   @override
   Future<Bundle> bundle(String joinCode) async {

@@ -26,6 +26,7 @@ class Settings:
     max_envelopes_per_case: int = 2000
     cases_per_hour_per_ip: int = 3
     bundle_per_min_per_ip: int = 20
+    search_per_min_per_ip: int = 30
     case_auth_per_min: int = 30
     staff_login_per_min_per_ip: int = 20
     enable_docs: bool = False

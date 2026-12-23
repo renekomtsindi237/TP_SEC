@@ -19,7 +19,10 @@ class FakeCase {
 }
 
 class FakeServer implements SentinelleApi {
-  FakeServer(this.referent, {this.joinCode = 'ABCDEFGHJK'});
+  FakeServer(this.referent, {this.joinCode = 'ABCDEFGHJK', this.schoolName = 'Lycée Édouard Branly', this.schoolId = '11111111-1111-4111-8111-111111111111'});
+  final String schoolName;
+  final String schoolId;
+  int searchCalls = 0;
   final KeyPairBytes referent;
   final String joinCode;
   final Map<String, FakeCase> cases = {};
@@ -44,10 +47,18 @@ class FakeServer implements SentinelleApi {
   }
 
   @override
+  Future<List<EstablishmentHit>> searchEstablishments(String query) async {
+    _net();
+    searchCalls++;
+    String f(String x) => x.toLowerCase().replaceAll('é', 'e').replaceAll('è', 'e');
+    return f(query).trim().length >= 3 && f(schoolName).contains(f(query).trim()) ? [EstablishmentHit(id: schoolId, name: schoolName)] : [];
+  }
+
+  @override
   Future<Bundle> bundle(String code) async {
     _net();
     bundleCalls++;
-    if (code != joinCode) throw const ApiException(404);
+    if (code != joinCode && code != 'est:$schoolId') throw const ApiException(404);
     return Bundle(referentPub: b64e(referent.publicKey), powChallenge: 'défi', powBits: 4);
   }
 
@@ -62,7 +73,7 @@ class FakeServer implements SentinelleApi {
     required int powCounter,
   }) async {
     _net();
-    if (joinCode != this.joinCode) throw const ApiException(404);
+    if (joinCode != this.joinCode && joinCode != 'est:$schoolId') throw const ApiException(404);
     if (cases.containsKey(caseId)) throw const ApiException(409);
     if (envelope.seq != 0 || envelope.direction != 'e2r') throw const ApiException(422);
     cases[caseId] = FakeCase(lookupToken)

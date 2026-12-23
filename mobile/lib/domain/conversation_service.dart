@@ -55,6 +55,7 @@ class CaseGoneException implements Exception {
 
 abstract class ConversationService {
   Future<bool> get hasCase;
+  Future<List<EstablishmentHit>> searchEstablishments(String query);
   Future<ReportCheck> prepare(String joinCode);
   Future<String> submit(ReportCheck check, String text, List<Attachment> attachments);
   Future<Conversation> refresh();
@@ -93,6 +94,9 @@ class CaseService implements ConversationService {
 
   @override
   Future<bool> get hasCase async => await _store.read(kReceipt) != null;
+
+  @override
+  Future<List<EstablishmentHit>> searchEstablishments(String query) => _api.searchEstablishments(query);
 
   @override
   Future<ReportCheck> prepare(String joinCode) async {
@@ -310,6 +314,8 @@ class _Session {
 class DecoyConversationService implements ConversationService {
   @override
   Future<bool> get hasCase async => false;
+  @override
+  Future<List<EstablishmentHit>> searchEstablishments(String query) async => const [];
   @override
   Future<ReportCheck> prepare(String joinCode) async => throw const OfflineException();
   @override

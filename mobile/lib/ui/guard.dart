@@ -39,18 +39,28 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
 
   void _resetIdle() {
     _idle?.cancel();
-    _idle = Timer(widget.controller.inactivity, widget.controller.lock);
+    _idle = Timer(widget.controller.inactivity, () {
+      // Un écran système (sélecteur de fichiers, galerie, micro) est ouvert à la demande de l'utilisateur :
+      // ce n'est pas de l'inactivité. On réarme au lieu de verrouiller.
+      if (widget.controller.externalActive) {
+        _resetIdle();
+      } else {
+        widget.controller.lock();
+      }
+    });
     // Voile de confidentialité : floute l'écran après une courte pause, avant le verrouillage complet.
     _veilTimer?.cancel();
     if (_veil) setState(() => _veil = false);
     final veilAfter = widget.controller.inactivity ~/ 3;
     _veilTimer = Timer(veilAfter, () {
-      if (mounted) setState(() => _veil = true);
+      if (mounted && !widget.controller.externalActive) setState(() => _veil = true);
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Retour dans l'application (par exemple depuis le sélecteur de fichiers) : on enlève le voile.
+    if (state == AppLifecycleState.resumed) _resetIdle();
     if (widget.controller.externalActive) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.hidden) {
       widget.controller.lock();

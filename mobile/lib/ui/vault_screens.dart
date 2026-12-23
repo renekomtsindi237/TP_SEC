@@ -149,6 +149,14 @@ class AttachmentBar extends StatefulWidget {
 
 class _AttachmentBarState extends State<AttachmentBar> {
   bool _recording = false;
+  Timer? _tick;
+  int _seconds = 0;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   Future<void> _run(Future<Attachment?> Function() pick) async {
     try {
@@ -164,27 +172,114 @@ class _AttachmentBarState extends State<AttachmentBar> {
     final media = AppScope.of(context).media;
     if (!_recording) {
       final ok = await AppScope.of(context).external(media.startRecording);
-      if (mounted) setState(() => _recording = ok);
+      if (!mounted) return;
+      _tick?.cancel();
+      setState(() {
+        _recording = ok;
+        _seconds = 0;
+      });
+      if (ok) _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() => _seconds++) : null);
       return;
     }
+    _tick?.cancel();
     setState(() => _recording = false);
     await _run(media.stopRecording);
   }
 
+  String get _clock => '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
+
   @override
   Widget build(BuildContext context) {
     final media = AppScope.of(context).media;
-    return Wrap(spacing: 8, children: [
-      ActionChip(key: const Key('att-photo'), avatar: const Icon(Icons.image_rounded, size: 18), label: const Text('Photo'), onPressed: () => _run(media.pickImage)),
-      ActionChip(key: const Key('att-video'), avatar: const Icon(Icons.videocam_rounded, size: 18), label: const Text('Vidéo'), onPressed: () => _run(media.pickVideo)),
-      ActionChip(key: const Key('att-doc'), avatar: const Icon(Icons.description_rounded, size: 18), label: const Text('Document'), onPressed: () => _run(media.pickDocument)),
-      ActionChip(
+    // Grande police du système : deux colonnes au lieu de quatre, tuiles plus basses, pour que rien ne soit tronqué.
+    final big = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final tiles = <Widget>[
+      _AttachTile(key: const Key('att-photo'), icon: Icons.photo_camera_back_rounded, label: 'Photo', hint: 'Ajouter une photo', compact: big, onTap: () => _run(media.pickImage)),
+      _AttachTile(key: const Key('att-video'), icon: Icons.videocam_rounded, label: 'Vidéo', hint: 'Ajouter une vidéo', compact: big, onTap: () => _run(media.pickVideo)),
+      _AttachTile(key: const Key('att-doc'), icon: Icons.attach_file_rounded, label: 'Document', hint: 'Ajouter un document', compact: big, onTap: () => _run(media.pickDocument)),
+      _AttachTile(
         key: const Key('att-voice'),
-        avatar: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_rounded, size: 18, color: _recording ? Colors.red : null),
-        label: Text(_recording ? 'Arrêter' : 'Voix'),
-        onPressed: _toggleRecord,
+        icon: _recording ? Icons.stop_rounded : Icons.mic_rounded,
+        label: _recording ? 'Arrêter' : 'Voix',
+        hint: _recording ? 'Arrêter l\'enregistrement' : 'Enregistrer un message vocal',
+        active: _recording,
+        compact: big,
+        onTap: _toggleRecord,
       ),
+    ];
+    final cols = big ? 2 : 4;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_recording)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Semantics(
+            liveRegion: true,
+            child: Row(children: [
+              const Icon(Icons.fiber_manual_record_rounded, color: Colors.red, size: 14),
+              const SizedBox(width: 8),
+              Flexible(child: Text('Enregistrement en cours · $_clock', key: const Key('rec-status'), style: const TextStyle(fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ),
+      for (var i = 0; i < tiles.length; i += cols)
+        Padding(
+          padding: EdgeInsets.only(bottom: i + cols < tiles.length ? 8 : 0),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var j = i; j < i + cols && j < tiles.length; j++) ...[
+                if (j > i) const SizedBox(width: 8),
+                Expanded(child: tiles[j]),
+              ],
+            ]),
+          ),
+        ),
     ]);
+  }
+}
+
+/// Grande tuile tactile : icône au-dessus du libellé, au moins 64 px de haut.
+class _AttachTile extends StatelessWidget {
+  const _AttachTile({super.key, required this.icon, required this.label, required this.hint, required this.onTap, this.active = false, this.compact = false});
+  final bool compact;
+  final IconData icon;
+  final String label;
+  final String hint;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? Colors.red.shade700 : Tokens.accent;
+    return Semantics(
+      button: true,
+      label: hint,
+      excludeSemantics: true,
+      child: Material(
+        color: active ? Colors.red.shade50 : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.radius), side: BorderSide(color: active ? Colors.red.shade200 : const Color(0xFFDDE6E9))),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Tokens.radius),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: compact ? 52 : 68),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: compact ? 6 : 10, horizontal: 6),
+              child: compact
+                  ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 24, color: color),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color))),
+                    ])
+                  : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 28, color: color),
+                      const SizedBox(height: 4),
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+                    ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -513,7 +608,8 @@ class _Bubble extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(f.isImage ? Icons.image_rounded : f.isVideo ? Icons.videocam_rounded : f.isAudio ? Icons.mic_rounded : Icons.description_rounded),
           const SizedBox(width: 8),
-          Text('${f.name ?? (f.isImage ? 'Image' : f.isVideo ? 'Vidéo' : f.isAudio ? 'Message vocal' : 'Document')} · ${_kb(f.size)}'),
+          // Flexible : avec une grande taille de police du système, le texte passe à la ligne au lieu de déborder.
+          Flexible(child: Text('${f.name ?? (f.isImage ? 'Image' : f.isVideo ? 'Vidéo' : f.isAudio ? 'Message vocal' : 'Document')} · ${_kb(f.size)}')),
         ]),
       );
     }

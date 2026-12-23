@@ -286,6 +286,33 @@ void main() {
       expect(find.byKey(const Key('opened-player')), findsOneWidget);
     });
 
+    testWidgets('grande taille de police du système : la bulle d\'une pièce jointe ne déborde pas', (t) async {
+      // Défaut trouvé sur un vrai téléphone : « RIGHT OVERFLOWED BY 8.9 PIXELS » sur « Message vocal · 498 Ko ».
+      final h = await withCase(t);
+      h.media.voice = Attachment(bytes: Uint8List.fromList(List.filled(300, 1)), mime: 'audio/mp4');
+      await tapKey(t, 'home-case');
+      await tapKey(t, 'att-voice');
+      await tapKey(t, 'att-voice');
+      t.platformDispatcher.textScaleFactorTestValue = 1.8;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pump();
+      expect(find.byKey(const Key('file-msg-1')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('enregistrement vocal : l\'état et le chronomètre sont visibles, puis disparaissent à l\'arrêt', (t) async {
+      final h = await withCase(t);
+      h.media.voice = Attachment(bytes: Uint8List.fromList(List.filled(300, 1)), mime: 'audio/mp4');
+      await tapKey(t, 'home-case');
+      expect(find.byKey(const Key('rec-status')), findsNothing);
+      await tapKey(t, 'att-voice');
+      await t.pump(const Duration(seconds: 3));
+      expect(find.byKey(const Key('rec-status')), findsOneWidget);
+      expect(find.textContaining('0:03'), findsOneWidget);
+      await tapKey(t, 'att-voice');
+      expect(find.byKey(const Key('rec-status')), findsNothing);
+    });
+
     testWidgets('fichier trop volumineux : refusé avant l\'envoi', (t) async {
       final h = await withCase(t);
       h.media.document = Attachment(bytes: Uint8List(26 * 1024 * 1024), mime: 'application/zip', name: 'gros.zip');

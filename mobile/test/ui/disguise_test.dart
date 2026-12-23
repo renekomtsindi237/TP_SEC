@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentinelle/platform/platform_bridge.dart';
 
+import 'package:sentinelle/app/app_controller.dart';
 import '../support/harness.dart';
 
 Future<void> search(WidgetTester t, String text) async {
@@ -67,6 +68,23 @@ void main() {
     await t.pump(const Duration(seconds: 31));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('display')), findsOneWidget);
+  });
+
+  testWidgets('pendant un écran système (sélecteur de fichiers) : ni voile ni verrouillage ; au retour, rien ne reste flou', (t) async {
+    // Défaut trouvé sur un vrai téléphone : le voile restait collé après le retour du sélecteur de fichiers.
+    final h = await Harness.create(inactivity: const Duration(seconds: 30));
+    await pumpApp(t, h);
+    await unlock(t);
+    final done = Completer<void>();
+    final running = h.controller.external(() => done.future);
+    await t.pump(const Duration(seconds: 45));
+    expect(find.byKey(const Key('privacy-veil')), findsNothing);
+    expect(h.controller.phase, Phase.vault);
+    done.complete();
+    await running;
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('privacy-veil')), findsNothing);
+    expect(h.controller.phase, Phase.vault);
   });
 }
 

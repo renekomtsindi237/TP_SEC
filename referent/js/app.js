@@ -93,7 +93,7 @@ function endSession(message) {
   const refresh = S.refresh;
   if (refresh) fetch("/v1/referent/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }) }).catch(() => {});
   wipeSession();
-  enterKeyStep();
+  enterLogin();
   if (message) toast(message);
 }
 const lock = (message) => endSession(message ?? "Espace verrouillé.");
@@ -111,14 +111,27 @@ function downloadRing(files, name = "trousseau-referent.json") {
   const a = el("a"); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-function enterKeyStep() {
+function enterLogin() {
+  show("v-login");
+  $("#f-login").classList.remove("hidden");
+  $("#f-mfa").classList.add("hidden");
+  $("#login-err").classList.add("hidden");
+  $("#login-email").focus();
+}
+// postLogin : la clé est demandée APRÈS la connexion (cas courant) ; sinon écran d'activation d'un nouveau compte.
+function enterKeyStep(postLogin = false) {
+  $("#first .tabs").classList.toggle("hidden", postLogin);
+  $("#back-login").classList.toggle("hidden", postLogin);
+  $("#key-lead").textContent = postLogin
+    ? "Connexion réussie. Déverrouillez ou importez la clé de votre établissement : elle reste sur cet appareil, le serveur ne l'a jamais."
+    : "Elle reste sur cet appareil. Le serveur et l'administrateur ne l'ont jamais : sans elle, personne ne peut lire les signalements.";
   const files = savedFiles();
   const saved = files.length ? files[files.length - 1] : null;
   $("#f-unlock").classList.toggle("hidden", !saved);
   $("#first").classList.toggle("hidden", !!saved);
-  $("#f-activate").classList.remove("hidden");
+  $("#f-activate").classList.toggle("hidden", postLogin);
   $("#f-activate2").classList.add("hidden");
-  $("#f-import").classList.add("hidden");
+  $("#f-import").classList.toggle("hidden", !postLogin);
   for (const t of document.querySelectorAll(".tab")) t.classList.toggle("on", t.dataset.tab === "activate");
   if (saved) $("#saved-fp").textContent = C.fingerprint(b64d(saved.pub));
   show("v-key");
@@ -132,7 +145,7 @@ for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", (
 $("#forget").addEventListener("click", () => {
   if (confirm("Supprimer la clé enregistrée sur cet appareil ? Sans copie de sauvegarde, les dossiers deviendront illisibles.")) {
     localStorage.removeItem(KEY_STORE); localStorage.removeItem(RING_STORE);
-    enterKeyStep();
+    enterKeyStep(!!S.access);
   }
 });
 
@@ -147,12 +160,9 @@ function adoptRing(ring, newest) {
   S.secret = ring.get(pubB64);
   S.pub = b64d(pubB64);
   S.fp = C.fingerprint(S.pub);
-  show("v-login");
-  $("#f-login").classList.remove("hidden");
-  $("#f-mfa").classList.add("hidden");
-  $("#login-err").classList.add("hidden");
-  $("#login-email").focus();
   resetIdle();
+  if (S.access) { startWork(); return; }   // déjà connecté : la clé arrivait après la connexion
+  enterLogin();
 }
 
 $("#f-unlock").addEventListener("submit", async (ev) => {
@@ -251,6 +261,7 @@ $("#f-mfa").addEventListener("submit", async (ev) => {
     S.access = t.access_token; S.refresh = t.refresh_token;
     S.email = $("#login-email").value.trim();
     $("#mfa-code").value = ""; mfaToken = null;
+    if (!S.secret) { enterKeyStep(true); return; }   // connexion d'abord, clé ensuite
     await startWork();
   } catch (e) {
     loginError(e.status === 429 ? "Trop de tentatives : patientez une minute." : "Code incorrect ou déjà utilisé.");
@@ -555,5 +566,7 @@ $("#host").textContent = location.host;
       });
     }
   } catch { /* pas en mode démonstration */ }
-  enterKeyStep();
+  if (S.demo) enterKeyStep(); else enterLogin();
 })();
+$("#to-activate").addEventListener("click", () => enterKeyStep());
+$("#back-login").addEventListener("click", () => enterLogin());

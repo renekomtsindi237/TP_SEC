@@ -12,6 +12,8 @@ services:
   caddy:
     image: caddy:2
     depends_on: [api, console]
+    environment:
+      ADMIN_PORTAL_HASH: ${ADMIN_PORTAL_HASH:-$$2a$$14$$G/XPelSFG5QdpfHfjUCwQOKfBzH2Pf6ujflfJXJ0dzNVKiHzVCfP6}   # haché ; défini dans ~/sentinelle/.env par scripts/admin-portal.sh
     ports: ["80:80", "443:443"]
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro

@@ -1,14 +1,26 @@
 # Reverse proxy HTTPS (certificat Let's Encrypt automatique).
-# Public : l'API élève (/v1/public) et l'espace référent. Jamais /admin, /api/admin ni /demo.
+# Public : l'API élève (/v1/public) et l'espace référent.
+# /demo reste fermé. /admin et /api/admin ne s'ouvrent que derrière une authentification HTTP (mot de passe
+# haché dans ADMIN_PORTAL_HASH, défini par scripts/admin-portal.sh). Sans ce mot de passe : valeur par défaut
+# inutilisable (hachage d'un secret aléatoire jeté), donc 401 pour tout le monde.
 sentinelle.rene.it.com {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		-Server
 	}
 
-	# Ces routes de la console agissent sans authentification propre : accès par tunnel SSH seulement.
-	@interdit path /demo /demo/* /admin /admin/* /api/admin /api/admin/*
+	@interdit path /demo /demo/*
 	respond @interdit 404
+
+	# La console agit sans authentification propre : on la place derrière une authentification HTTP.
+	@admin path /admin /admin/* /api/admin /api/admin/*
+	handle @admin {
+		basic_auth {
+			admin {$ADMIN_PORTAL_HASH:$2a$14$G/XPelSFG5QdpfHfjUCwQOKfBzH2Pf6ujflfJXJ0dzNVKiHzVCfP6}
+		}
+		header Cache-Control "no-store"
+		reverse_proxy console:8080
+	}
 
 	@api path /v1/public/* /healthz
 	reverse_proxy @api api:8000

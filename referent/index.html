@@ -23,7 +23,7 @@
 <main id="v-key" class="center hidden">
   <section class="panel narrow">
     <h2>Votre clé de déchiffrement</h2>
-    <p class="dim">Elle reste sur cet appareil. Le serveur et l'administrateur ne l'ont jamais : sans elle, personne ne peut lire les signalements.</p>
+    <p id="key-lead" class="dim">Elle reste sur cet appareil. Le serveur et l'administrateur ne l'ont jamais : sans elle, personne ne peut lire les signalements.</p>
 
     <form id="f-unlock" class="stack hidden" autocomplete="off">
       <p>Une clé est enregistrée sur cet appareil.</p>
@@ -63,6 +63,8 @@
       </form>
     </div>
 
+    <button id="back-login" class="link" type="button">← Retour à la connexion</button>
+
     <div id="demo-box" class="demo hidden">
       <p class="small">Mode démonstration : utiliser le référent de test créé au démarrage (la clé de démonstration est chargée en mémoire, jamais enregistrée).</p>
       <button id="demo-btn" class="btn" type="button">Utiliser le compte de démonstration</button>
@@ -84,6 +86,7 @@
       <button class="btn pri" type="submit">Ouvrir mon espace</button>
     </form>
     <p id="login-err" class="err hidden" role="alert"></p>
+    <button id="to-activate" class="link" type="button">Première visite ? Activer mon compte avec un jeton d'invitation</button>
   </section>
 </main>
 

@@ -1,15 +1,32 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administration</title><link rel="stylesheet" href="/style.css"></head>
+<meta name="color-scheme" content="dark">
+<title>Sentinelle · Administration</title><link rel="icon" type="image/svg+xml" href="/img/logo.svg"><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header class="top"><div class="logo" aria-hidden="true">S</div><div class="brand"><h1>Administration</h1><span class="dim">Aucun contenu de signalement n'est accessible ici.</span></div>
-<div class="spacer"></div><a class="btn" href="/">Espace référent</a></header>
 <div id="toast" class="toast hidden" role="status"></div>
-<main class="adm">
-  <section class="panel"><h2>Établissements</h2><div id="ests"></div>
-    <form id="f-est" class="row adm-form"><input id="est-name" placeholder="Nom du nouvel établissement" minlength="2" maxlength="120" required><button class="btn pri" type="submit">Créer</button></form>
-    <div id="created" class="secret mono hidden"></div></section>
-  <section class="panel"><h2>Dossiers par statut</h2><div id="stats"></div>
-    <h2 class="adm-gap">Journal d'audit <span id="chain" class="pill"></span></h2><div class="tablebox"><table id="audit"></table></div></section>
-</main>
+<div class="admin">
+  <aside class="side">
+    <div class="side-brand"><img class="logo" src="/img/logo.svg" alt="C-Cret" width="44" height="44"><div class="brand"><h1>Sentinelle</h1><span class="sub">Console d'administration</span></div></div>
+    <nav class="nav" aria-label="Sections">
+      <a class="navbtn on" href="#ests">Établissements</a>
+      <a class="navbtn" href="#stats-box">Dossiers par statut</a>
+      <a class="navbtn" href="#audit-box">Journal d'audit</a>
+    </nav>
+    <div class="side-foot"><a class="navbtn" href="/">Espace référent</a><p class="tiny">Aucun contenu de signalement n'est accessible ici.</p></div>
+  </aside>
+  <main class="admin-main">
+    <div class="admin-title"><div><h2>Gestion des établissements</h2><p>Créez les établissements et invitez leurs référents. Les signalements restent illisibles pour l'administration.</p></div></div>
+    <div class="stats">
+      <div class="stat"><span>Établissements</span><b id="s-est">–</b></div>
+      <div class="stat"><span>Dossiers (tous statuts)</span><b id="s-cases">–</b></div>
+      <div class="stat"><span>Contenu en clair sur le serveur</span><b class="okc">Aucun (E2EE)</b></div>
+    </div>
+    <form id="f-est" class="row adm-form"><input id="est-name" placeholder="Nom du nouvel établissement" minlength="2" maxlength="120" required><button class="btn pri" type="submit">Ajouter un établissement</button></form>
+    <div id="created" class="secret mono hidden"></div>
+    <section id="ests" class="tablebox" aria-label="Établissements"></section>
+    <section id="stats-box" class="sect"><h3>Dossiers par statut</h3><div id="stats"></div></section>
+    <section id="audit-box" class="sect"><h3>Journal d'audit <span id="chain" class="pill"></span></h3><div class="tablebox"><table id="audit"></table></div></section>
+    <p class="note">Architecture zero-trust : l'administration ne possède aucune clé de déchiffrement et ne peut lire aucun dossier.</p>
+  </main>
+</div>
 <script src="/admin/admin.js"></script></body></html>

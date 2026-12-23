@@ -820,6 +820,7 @@ class HelpScreen extends StatelessWidget {
         const Text('• Si quelqu\'un a installé un programme espion sur votre téléphone, il peut tout voir. Dans ce cas, utilisez un autre appareil.\n'
             '• Si quelqu\'un vous force à ouvrir l\'application, il verra son contenu. Le code de contrainte (dans les réglages) ouvre un espace vide à la place.\n'
             '• Quelqu\'un qui regarde la liste des applications peut voir qu\'elle est installée. Son nom est neutre, mais elle est là.\n'
+            '• Les photos et les vidéos sont nettoyées de leur lieu, de leur date et du modèle de téléphone avant l\'envoi. Les documents (PDF, Word…) gardent leurs propriétés, par exemple le nom de l\'auteur : vérifiez-les.\n'
             '• Le fait de se connecter à Internet laisse une trace chez votre opérateur, même si le contenu reste illisible.\n'
             '• Si vous perdez votre reçu et ce téléphone, personne ne peut vous redonner l\'accès à votre dossier.'),
         _h('En cas de danger immédiat'),

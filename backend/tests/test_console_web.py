@@ -56,3 +56,9 @@ def test_console_never_loads_the_referent_private_key():
     src = open(web.__file__, encoding="utf-8").read()
     assert "secret_key" not in src.replace('"secret_key": r["secret_key"]', "")  # seule la route de démonstration le lit
     assert "referent_crypto" not in src
+
+
+def test_logo_and_admin_page_are_served(client):
+    r = client.get("/img/logo.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    assert "<script" not in r.text

@@ -3,3 +3,4 @@
 # Clés privées : ne jamais commiter
 *.pem
 *.key
+demo-local/

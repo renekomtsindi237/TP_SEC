@@ -13,15 +13,19 @@ const NEXT = { new: ["in_review", "closed"], in_review: ["awaiting_student", "re
 await window.sodiumReady;
 const C = makeCrypto(window.sodium);
 
-const S = { secret: null, pub: null, fp: "", access: null, refresh: null, cases: [], current: null,
+const S = { secret: null, pub: null, fp: "", access: null, refresh: null, cases: [], all: [], email: "", current: null,
   keys: new Map(), urls: [], poll: null, idle: null, demo: false, pending: null };
 
 // ---------- interface ----------
 function show(view) {
   for (const v of ["v-key", "v-login", "v-work"]) $("#" + v).classList.toggle("hidden", v !== view);
+  document.body.classList.toggle("work-on", view === "v-work");
   $("#lock").classList.toggle("hidden", !S.secret);
-  $("#fp-badge").classList.toggle("hidden", !S.secret);
-  $("#fp-badge").textContent = S.secret ? "Empreinte " + S.fp : "";
+  $("#fp-badge").textContent = S.secret ? S.fp : "";
+  $("#est2").textContent = $("#est").textContent.split(" · code")[0];
+  const local = (S.email || "").split("@")[0];
+  $("#who-name").textContent = local ? local.charAt(0).toUpperCase() + local.slice(1) : "Référent";
+  $("#avatar").textContent = (local || "R").slice(0, 2).toUpperCase();
 }
 let toastTimer;
 function toast(text, bad = false) {
@@ -75,7 +79,7 @@ function wipeSession() {
   if (S.secret) C.wipe(S.secret);
   for (const k of S.keys.values()) { C.wipe(k.e2r); C.wipe(k.r2e); }
   for (const u of S.urls) URL.revokeObjectURL(u);
-  Object.assign(S, { secret: null, pub: null, fp: "", access: null, refresh: null, cases: [], current: null, urls: [] });
+  Object.assign(S, { secret: null, pub: null, fp: "", access: null, refresh: null, cases: [], all: [], email: "", current: null, urls: [] });
   S.keys.clear();
   $("#cases").replaceChildren();
   $("#detail").replaceChildren(el("div", "empty", "Choisissez un dossier."));
@@ -227,6 +231,7 @@ $("#f-mfa").addEventListener("submit", async (ev) => {
   try {
     const t = await raw("/auth/mfa", { method: "POST", auth: false, body: { mfa_token: mfaToken, code: $("#mfa-code").value.trim() } });
     S.access = t.access_token; S.refresh = t.refresh_token;
+    S.email = $("#login-email").value.trim();
     $("#mfa-code").value = ""; mfaToken = null;
     await startWork();
   } catch (e) {
@@ -244,15 +249,29 @@ async function startWork() {
 
 async function refreshList() {
   const status = $("#filter").value;
-  const data = await api("/cases?limit=100" + (status ? "&status=" + status : ""));
+  const data = await api("/cases?limit=100");
   const previous = new Map(S.cases.map((c) => [c.case_id, c]));
-  S.cases = data.items.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  S.all = data.items.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  S.cases = status ? S.all.filter((c) => c.status === status) : S.all;
+  renderCounts();
   renderList();
   const cur = S.current && S.cases.find((c) => c.case_id === S.current);
   const before = previous.get(S.current);
   if (cur && before && (cur.message_count !== before.message_count || cur.status !== before.status) && !document.activeElement?.matches("#reply")) openCase(S.current, true);
 }
 $("#filter").addEventListener("change", () => refreshList().catch(() => {}));
+$("#refresh").addEventListener("click", () => refreshList().catch(() => toast("Actualisation impossible.", true)));
+for (const b of document.querySelectorAll(".navbtn[data-filter]")) {
+  b.addEventListener("click", () => {
+    $("#filter").value = b.dataset.filter;
+    for (const x of document.querySelectorAll(".navbtn[data-filter]")) x.classList.toggle("on", x === b);
+    refreshList().catch(() => {});
+  });
+}
+function renderCounts() {
+  $("#n-all").textContent = String(S.all.length);
+  for (const k of Object.keys(STATUS)) $("#n-" + k).textContent = String(S.all.filter((c) => c.status === k).length);
+}
 
 function renderList() {
   const box = $("#cases");
@@ -261,8 +280,11 @@ function renderList() {
     const card = el("div", "card" + (c.case_id === S.current ? " on" : ""));
     card.tabIndex = 0; card.setAttribute("role", "button");
     const top = el("div", "row");
-    top.append(el("span", "id", "#" + c.case_id.slice(0, 8)), el("span", "pill " + c.status, STATUS[c.status]));
-    card.append(top, el("div", "prev", `${c.message_count} message${c.message_count > 1 ? "s" : ""} · ${when(c.created_at)}`));
+    const name = el("span", "ctitle");
+    if (c.status === "new") name.append(el("span", "dot"));
+    name.append("Signalement #" + c.case_id.slice(0, 6).toUpperCase());
+    top.append(name, el("span", "ctime mono", when(c.created_at)));
+    card.append(top, el("div", "prev", `${c.message_count} message${c.message_count > 1 ? "s" : ""} chiffré${c.message_count > 1 ? "s" : ""}`), el("span", "pill " + c.status, STATUS[c.status]));
     const go = () => openCase(c.case_id);
     card.addEventListener("click", go);
     card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
@@ -286,7 +308,9 @@ async function openCase(id, keepScroll = false) {
   const scroll = oldThread ? oldThread.scrollTop : 0;
 
   const head = el("div", "head row");
-  const title = el("div"); title.append(el("b", "", "Dossier "), el("span", "id", id));
+  const title = el("div", "htitle");
+  const hid = el("div"); hid.append(el("b", "", "Signalement #" + id.slice(0, 6).toUpperCase()), el("span", "safe", "Clé d'expéditeur jetable · Déchiffré localement"));
+  title.append(el("span", "avatar sm", "#"), hid);
   const sel = el("select"); sel.setAttribute("aria-label", "Statut du dossier");
   sel.append(new Option(STATUS[detail.status], detail.status, true, true), ...NEXT[detail.status].map((s) => new Option("→ " + STATUS[s], s)));
   sel.disabled = !NEXT[detail.status].length;
@@ -315,8 +339,8 @@ async function openCase(id, keepScroll = false) {
   }
 
   const bar = el("form", "bar");
-  const ta = el("textarea"); ta.id = "reply"; ta.placeholder = "Votre réponse (chiffrée avant l'envoi)"; ta.maxLength = 4000; ta.setAttribute("aria-label", "Réponse");
-  const send = el("button", "btn pri", "Envoyer"); send.type = "submit";
+  const ta = el("textarea"); ta.id = "reply"; ta.placeholder = "Répondre de manière chiffrée à #" + id.slice(0, 6).toUpperCase() + "…"; ta.maxLength = 4000; ta.setAttribute("aria-label", "Réponse");
+  const send = el("button", "btn pri send", "Envoyer"); send.type = "submit";
   const closed = detail.status === "closed";
   ta.disabled = send.disabled = closed;
   if (closed) ta.placeholder = "Dossier clos";
@@ -386,6 +410,7 @@ async function renderPayload(bubble, p, caseId) {
 }
 
 // ---------- démarrage ----------
+$("#host").textContent = location.host;
 (async () => {
   if (!crypto.subtle) {
     $("#v-key").innerHTML = "";

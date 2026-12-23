@@ -12,9 +12,13 @@ const reveal = (label, value) => { const e = $("#created"); e.classList.remove("
 
 async function load() {
   const o = await j("/api/admin/overview");
-  const t = el("table"); t.append(...[["Nom", "Référents", ""]].map((r) => { const tr = el("tr"); r.forEach((x) => tr.append(el("th", "", x))); return tr; }));
+  const t = el("table"); t.append(...[["Établissement", "Référents", "Statut", "Actions"]].map((r) => { const tr = el("tr"); r.forEach((x) => tr.append(el("th", "", x))); return tr; }));
   for (const e of o.establishments) {
-    const tr = el("tr"); tr.append(el("td", "", e.name), el("td", "", String(e.referent_count)));
+    const tr = el("tr"), name = el("td"), cell = el("div", "cell");
+    cell.append(el("span", "avatar", e.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()), el("span", "", e.name));
+    name.append(cell);
+    const st = el("td"); st.append(el("span", "pill " + (e.has_referent_key ? "resolved" : "new"), e.has_referent_key ? "Clé active" : "En attente de clé"));
+    tr.append(name, el("td", "", String(e.referent_count)), st);
     const td = el("td"), rot = el("button", "btn", "Nouveau code"), inv = el("button", "btn", "Inviter un référent");
     rot.addEventListener("click", async () => { try { reveal("Nouveau code d'établissement (affiché une fois)", (await j(`/api/admin/establishments/${e.id}/rotate`, {})).join_code); } catch { toast("Échec", true); } });
     inv.addEventListener("click", async () => {
@@ -23,6 +27,8 @@ async function load() {
     });
     td.append(rot, " ", inv); tr.append(td); t.append(tr);
   }
+  $("#s-est").textContent = String(o.establishments.length);
+  $("#s-cases").textContent = String(Object.values(o.stats.cases_by_status).reduce((a, b) => a + b, 0));
   $("#ests").replaceChildren(t);
   const c = o.stats.cases_by_status, max = Math.max(1, ...Object.values(c));
   const bars = el("div", "bars"), labels = el("div", "row dim small");

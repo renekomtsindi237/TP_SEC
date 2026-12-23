@@ -119,8 +119,8 @@ def healthz():
 # --- Espace du référent : fichiers statiques ----------------------------------------------------------------
 
 STATIC = {"/": "index.html", "/style.css": "style.css", "/js/app.js": "js/app.js", "/js/crypto.js": "js/crypto.js",
-          "/vendor/sodium.bundle.js": "vendor/sodium.bundle.js"}
-TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+          "/vendor/sodium.bundle.js": "vendor/sodium.bundle.js", "/img/logo.svg": "img/logo.svg"}
+TYPES = {".svg": "image/svg+xml", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 
 
 def _static(path: str) -> Response:

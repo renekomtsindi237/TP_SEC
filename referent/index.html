@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Espace référent</title>
+<meta name="color-scheme" content="dark">
+<title>Sentinelle · Espace référent</title>
+<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="top">
-  <div class="logo" aria-hidden="true">S</div>
-  <div class="brand"><h1>Espace référent</h1><span id="est" class="dim"></span></div>
+  <img class="logo" src="/img/logo.svg" alt="C-Cret" width="44" height="44">
+  <div class="brand"><h1>Sentinelle</h1><span class="sub">Portail établissement · <span id="est"></span></span></div>
   <div class="spacer"></div>
-  <span id="fp-badge" class="badge hidden" title="Empreinte de votre clé : comparez-la avec celle affichée dans l'établissement"></span>
-  <button id="lock" class="btn hidden" type="button">Verrouiller</button>
+  <span class="host mono" id="host"></span>
 </header>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -88,9 +89,33 @@
 
 <!-- Étape 3 : espace de travail -->
 <main id="v-work" class="work hidden">
-  <aside class="col list">
-    <div class="list-head">
-      <select id="filter" aria-label="Filtrer par statut">
+  <aside class="side">
+    <div class="side-brand">
+      <img class="logo" src="/img/logo.svg" alt="C-Cret" width="44" height="44">
+      <div class="brand"><h1>Sentinelle</h1><span class="sub">Espace référent</span></div>
+    </div>
+    <section class="profile" aria-label="Votre profil">
+      <div class="who"><span class="avatar" id="avatar" aria-hidden="true">?</span>
+        <div><b id="who-name"></b><span id="est2" class="sub"></span></div></div>
+      <div class="fpbox"><span class="lbl">Votre empreinte publique</span><span id="fp-badge" class="mono fp" title="Comparez-la avec celle affichée dans l'établissement"></span></div>
+    </section>
+    <nav class="nav" aria-label="Filtrer les dossiers">
+      <button class="navbtn on" type="button" data-filter="">Signalements reçus <span class="count" id="n-all">0</span></button>
+      <button class="navbtn" type="button" data-filter="new">Nouveaux <span class="count" id="n-new">0</span></button>
+      <button class="navbtn" type="button" data-filter="in_review">En cours <span class="count" id="n-in_review">0</span></button>
+      <button class="navbtn" type="button" data-filter="awaiting_student">En attente de l'élève <span class="count" id="n-awaiting_student">0</span></button>
+      <button class="navbtn" type="button" data-filter="resolved">Résolus <span class="count" id="n-resolved">0</span></button>
+      <button class="navbtn" type="button" data-filter="closed">Clos <span class="count" id="n-closed">0</span></button>
+    </nav>
+    <div class="side-foot">
+      <button id="lock" class="navbtn out hidden" type="button">Se déconnecter</button>
+      <p class="tiny">Déchiffrement local : le serveur ne voit jamais le contenu.</p>
+    </div>
+  </aside>
+  <section class="col list" aria-label="Dossiers">
+    <div class="list-head"><h2>Dossiers</h2>
+      <button id="refresh" class="icon-btn" type="button" aria-label="Actualiser">↻</button>
+      <select id="filter" class="hidden" aria-label="Filtrer par statut">
         <option value="">Tous les dossiers</option>
         <option value="new">Nouveaux</option>
         <option value="in_review">En cours</option>
@@ -100,11 +125,13 @@
       </select>
     </div>
     <div id="cases"></div>
-  </aside>
+  </section>
   <section class="col detail" id="detail">
     <div class="empty">Choisissez un dossier.</div>
   </section>
 </main>
+
+<footer class="foot"><span>Sentinelle · Chiffrement de bout en bout</span><span class="mono">Le serveur ne peut lire aucun signalement</span></footer>
 
 <script src="/vendor/sodium.bundle.js"></script>
 <script type="module" src="/js/app.js"></script>

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../core/media_scrub.dart';
 import '../domain/conversation_service.dart';
 
 /// Capture de médias. Les fichiers sont lus en mémoire puis supprimés : jamais dans la galerie.
@@ -26,7 +27,7 @@ class DeviceMediaPicker implements MediaPicker {
   Future<Attachment?> _fromXFile(XFile? f, String fallbackMime) async {
     if (f == null) return null;
     final bytes = await f.readAsBytes();
-    return Attachment(bytes: Uint8List.fromList(bytes), mime: f.mimeType ?? fallbackMime);
+    return Attachment(bytes: scrubMetadata(Uint8List.fromList(bytes)), mime: f.mimeType ?? fallbackMime);
   }
 
   @override
@@ -48,7 +49,7 @@ class DeviceMediaPicker implements MediaPicker {
     } catch (_) {
       // sans importance : le cache est purgé au verrouillage
     }
-    return Attachment(bytes: Uint8List.fromList(bytes), mime: mimeFromName(f.name), name: f.name);
+    return Attachment(bytes: scrubMetadata(Uint8List.fromList(bytes)), mime: mimeFromName(f.name), name: f.name);
   }
 
   @override

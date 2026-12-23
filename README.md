@@ -51,6 +51,9 @@ Lisez selon votre rôle :
 | 18 | [Espace du référent](docs/18-espace-referent.md) | Tous, jury | Le référent déchiffre dans son navigateur ; protections de la page |
 | 19 | [Essais d'attaque](docs/19-essais-attaque.md) | Jury, équipe | 28 attaques automatisées, examen de l'APK, corrections, points ouverts |
 | 20 | [Codes en mots](docs/20-codes-en-mots.md) | Équipe, jury | Code d'établissement (4 mots) et reçu (12 mots) : saisie tolérante, sécurité |
+| 21 | [OWASP Top 10 : 2017, 2021, 2025 (+ API 2023, Mobile 2024)](docs/21-owasp-top10-2017-2025.md) | Jury, équipe | Couverture catégorie par catégorie, preuves, failles corrigées, limites |
+| 22 | [Rotation des clés du référent](docs/22-rotation-des-cles.md) | Jury, équipe | Époques, destruction, ce que cela apporte et n'apporte pas |
+| 23 | [Questions du jury : réponses préparées](docs/23-questions-reponses.md) | Équipe | Les 4 minutes de questions : réponses courtes, preuves, limites |
 | — | [Diapositives](docs/soutenance/Sentinelle-Soutenance.pdf) | Jury | 5 diapositives (PowerPoint, PDF, source HTML) |
 | — | [CONTRIBUTING](CONTRIBUTING.md) | Dev | Branches, commits, revue, checklist sécurité |
 

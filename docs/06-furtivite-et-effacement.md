@@ -87,7 +87,7 @@ stateDiagram-v2
 
 | Risque | Mesure |
 |---|---|
-| Lecture du contenu | TLS 1.2+ ; **épinglage de clé publique (SPKI)** ; `usesCleartextTraffic=false` ; réseau `network_security_config` strict |
+| Lecture du contenu | TLS 1.2+ ; **épinglage de l'autorité de certification** (racines Let's Encrypt, dans le code Dart ; le fichier `network_security_config` seul ne protège pas le client Dart) ; `usesCleartextTraffic=false` ; réseau `network_security_config` strict |
 | Domaine révélateur | Domaine neutre (`api.exemple-edu.org`, pas `signalement-harcelement…`) ; le SNI reste visible (risque R-03) |
 | Corrélation par taille | Paliers de remplissage ; blocs de pièces jointes de taille fixe |
 | Corrélation par heure | Horodatages arrondis côté serveur ; aucune diffusion temps réel élève |

@@ -2,6 +2,8 @@
 
 Ce document relie **chaque notion du cours « Sécurité des applications web et mobiles »** à une décision concrète du projet. Il sert de preuve que la sécurité est intégrée dès la conception et non ajoutée après coup.
 
+> **Couverture complète des éditions 2017, 2021 et 2025 du Top 10, de l'API Top 10 2023 et du Mobile Top 10 2024 : voir [21](21-owasp-top10-2017-2025.md).**
+
 ## 1. Les critères fondamentaux (cours, chapitre 1)
 
 | Critère | Définition du cours | Réalisation dans Sentinelle |

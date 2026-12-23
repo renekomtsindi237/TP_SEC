@@ -41,7 +41,7 @@ flowchart TD
 | **Reçu** (128 bits) | App élève au premier signalement | Keystore (chiffré, non exportable). Affichage optionnel *une fois* sous forme de 12 mots | Vie du dossier |
 | **lookup_token** | Dérivée du reçu | Jamais stocké : recalculé | — |
 | **CK** (paire dossier) | Dérivée du reçu (permet la **récupération sur un nouvel appareil** avec le seul reçu) | Mémoire seulement | Vie du dossier |
-| **RK** (paire référent) | App référent à l'activation | Keystore ; sauvegarde optionnelle chiffrée par phrase de passe (Argon2id) | Rotation annuelle |
+| **RK** (paire référent) | App référent à l'activation | Keystore ; sauvegarde optionnelle chiffrée par phrase de passe (Argon2id) | Rotation à la demande, par époque ([22](22-rotation-des-cles.md)) |
 | **Clés de session** | Dérivées (ECDH+HKDF) | Mémoire | Par dossier et par direction |
 | **FK** (fichier) | Aléa par pièce jointe | Dans l'enveloppe chiffrée du message | Par fichier |
 
@@ -127,7 +127,7 @@ Avant chiffrement, **côté client** : suppression EXIF/GPS des images, ré-enco
 | Serveur remplace `RK_pub` par la sienne (MITM actif) | Empreinte hors bande ; épinglage TOFU ; alerte si la clé change |
 | Serveur rejoue/échange/réordonne des messages | AAD (dossier, direction, seq) + séquence vérifiée |
 | Réutilisation de nonce | XChaCha20 : nonces aléatoires de 24 octets (probabilité de collision négligeable) |
-| Fuite de la clé privée du référent | Impact : dossiers de ce référent lisibles (**pas de secret de transmission parfait en v1**) → rotation, rétention courte, feuille de route Double Ratchet |
+| Fuite de la clé privée du référent | Impact : dossiers de ce référent lisibles (**pas de secret de transmission parfait en v1**) → la rotation par époque limite l'impact aux dossiers de l'époque concernée, et la destruction de la clé les rend illisibles pour le référent ; rétention courte ; feuille de route Double Ratchet |
 | Canal auxiliaire par la taille | Remplissage par paliers ; pièces jointes découpées en blocs fixes |
 | Entropie faible du reçu | 128 bits CSPRNG ; jamais de reçu choisi par l'utilisateur |
 | Sauvegarde du référent attaquée hors ligne | Argon2id + phrase de passe longue imposée (mesure de force) |

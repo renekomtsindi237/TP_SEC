@@ -24,7 +24,7 @@ Format : **Contexte → Décision → Alternatives écartées → Conséquences*
 
 ## ADR-004 — Pas de secret de transmission parfait en v1
 - **Contexte** : le ratchet est complexe ; une implémentation hâtive est un risque.
-- **Décision** : clés statiques par dossier + AAD ; rétention courte ; rotation annuelle de la clé du référent ; Double Ratchet/MLS en feuille de route.
+- **Décision** : clés statiques par dossier + AAD ; rétention courte ; rotation de la clé du référent (devenue « par époque » : voir ADR-014) ; Double Ratchet/MLS en feuille de route.
 - **Alternatives** : implémenter un ratchet en une nuit (rejeté : risque de bug cryptographique > bénéfice).
 - **Conséquences** : la compromission de la clé du référent expose ses dossiers passés ; limite affichée dans le modèle de menace (R-04).
 
@@ -74,6 +74,20 @@ Format : **Contexte → Décision → Alternatives écartées → Conséquences*
 - **Alternatives écartées** : écrire soi-même le chiffrement de flux (contraire à ADR-002) ; reporter la décision après le début du développement des autres blocs (bloque le chemin critique).
 - **Conséquences** : le script `scripts/crypto_bloc1_check.py` reste une maquette de comportement, jamais un repli. Les tests négatifs sont communs aux deux implémentations. Le format d'enveloppe porte un numéro de version pour permettre un changement ultérieur.
 - **Statut / date / auteur** : proposé, 2026-12-22, à valider par le responsable du Bloc 1.
+
+## ADR-014 — Rotation des clés du référent par époque, avec destruction
+- **Contexte** : une clé de référent unique et statique expose tous les dossiers si elle fuit. Un cliquet par message est incompatible avec la récupération par reçu sans compte (la clé de dossier de l'élève dérive du reçu).
+- **Décision** : chaque dossier est lié à la clé publique du référent en vigueur à sa création (`cases.referent_pub`) ; registre `referent_keys` ; rotation et destruction exigent un code TOTP frais, sont limitées en débit et inscrites au journal d'audit chaîné ; le référent garde un trousseau chiffré (une clé par époque) dans son navigateur ; une clé n'est jamais réutilisée, même détruite ; la destruction est refusée tant que des dossiers de l'époque sont ouverts.
+- **Alternatives écartées** : cliquet par message (incompatible avec la récupération sans compte, état persistant fiable absent du navigateur) ; rotation qui ré-emballe tous les anciens dossiers (le serveur ne peut pas le faire, il ne lit rien) ; rotation annuelle manuelle sans registre (rien n'empêche de réutiliser une clé ni de prouver sa destruction).
+- **Conséquences** : une fuite n'expose qu'une époque ; la destruction rend ces dossiers illisibles au référent (pas à l'élève) ; pas de secret par message ; la nouvelle empreinte doit être communiquée hors bande ; les anciennes sauvegardes du trousseau gardent la clé détruite. Détail : [22](22-rotation-des-cles.md).
+- **Statut / date / auteur** : livré, 2026-12-23.
+
+## ADR-015 — Épinglage de l'autorité de certification dans le client Dart
+- **Contexte** : le client HTTP de Dart ignore le `network_security_config` d'Android ; sans code, l'application acceptait toute autorité installée sur le téléphone.
+- **Décision** : `SecurityContext(withTrustedRoots: false)` avec les racines ISRG Root X1 et X2 (Let's Encrypt) embarquées ; désactivable pour le développement seulement (`--dart-define=TLS_PIN=off`).
+- **Alternatives écartées** : épingler la clé du certificat feuille (renouvelé tous les 60 à 90 jours, risque de couper l'application) ; ne rien épingler.
+- **Conséquences** : un faux certificat d'une autre autorité est refusé (test négatif) ; l'application ne fonctionne plus derrière un proxy qui ouvre le TLS ; si Let's Encrypt change de racine, une mise à jour de l'application est nécessaire.
+- **Statut / date / auteur** : livré, 2026-12-23.
 
 ## Modèle pour une nouvelle décision
 

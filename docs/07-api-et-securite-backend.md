@@ -48,6 +48,18 @@
 | GET | `/stats` | **Agrégats seulement** (nombre de dossiers par statut et par semaine) |
 | GET | `/audit?cursor=` | Journal d'audit |
 
+`/stats` renvoie aussi des **compteurs d'alertes sur 24 h** (échecs de connexion, échecs MFA, réutilisations de jeton), sans aucune donnée personnelle.
+
+### 2.4 Clés du référent (surface référent, [22](22-rotation-des-cles.md))
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/v1/referent/keys` | Registre des clés de l'établissement (courante, anciennes, détruites, nombre de dossiers) |
+| POST | `/v1/referent/keys/rotate` | Nouvelle clé publique ; **code TOTP frais** ; refus si la clé a déjà existé |
+| POST | `/v1/referent/keys/{id}/retire` | Détruire une ancienne clé ; **code TOTP frais** ; refus si dossiers encore ouverts |
+
+Un dossier renvoie la clé de son époque (`referent_pub`) ; répondre à un dossier dont la clé est détruite est refusé (409).
+
 Aucune route admin ne renvoie un `envelope`, un `client_pub` ou un blob. **Le type de réponse admin ne contient pas ces champs** : la garantie est dans les schémas, pas seulement dans le code.
 
 ## 3. Matrice d'autorisation

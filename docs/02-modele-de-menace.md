@@ -61,7 +61,7 @@ flowchart TB
 | Menace | Cible | Scénario | Contre-mesure | Test |
 |---|---|---|---|---|
 | **S**poofing | Référent | Vol de mot de passe | Argon2id + **TOTP obligatoire**, verrouillage progressif, jetons liés à l'appareil | T-AUTH-01..05 |
-| S | Serveur | Faux serveur (MITM sur Wi-Fi école) | TLS 1.2+ avec **épinglage de clé publique** dans l'app | T-NET-01 |
+| S | Serveur | Faux serveur (MITM sur Wi-Fi école) | TLS 1.2+ avec **épinglage de l'autorité** dans l'app (seules les racines Let's Encrypt sont acceptées ; un certificat d'une autre autorité est refusé, testé) | T-NET-01 |
 | S | Clé du référent | Le serveur/admin substitue sa propre clé publique | **Empreinte vérifiable hors bande** + épinglage au premier usage (TOFU) | T-CRY-04 |
 | **T**ampering | Messages | Modification/rejeu/réordonnancement par le serveur | AEAD avec **AAD = (version, id dossier, direction, seq)** | T-CRY-02 |
 | T | Statut du dossier | Saut d'état illégal | **Machine à états** validée dans le domaine | T-DOM-01 |
@@ -123,7 +123,7 @@ But : H1 découvre que l'élève a signalé
 | **R-01** Présence du paquet APK sur le téléphone | Une app installée est détectable via les paramètres, ADB, l'analyse forensique | Nom et icône neutres ; calculatrice réellement utile ; **ne jamais promettre l'invisibilité** |
 | **R-02** Appareil rooté, accessibilité malveillante, spyware | Le système est compromis sous l'app | Hors périmètre ; détection de root = signal d'alerte, pas une garantie (contournable : cf. cours module 12, désassemblage avec JADX) |
 | **R-03** Métadonnées réseau (SNI, DNS, volumes) | Le FAI/Wi-Fi voit une connexion | Domaine neutre, paliers de taille, pas de push ; feuille de route : trafic de couverture, Tor |
-| **R-04** Pas de secret de transmission parfait en v1 | Clés statiques par dossier | Rétention courte, rotation annuelle de la clé référent ; feuille de route Double Ratchet ([ADR-004](13-decisions-adr.md)) |
+| **R-04** Pas de secret de transmission parfait en v1 | Clés statiques par dossier | **Rotation de la clé du référent par époque, avec destruction des anciennes clés (livrée, [22](22-rotation-des-cles.md))** : une clé volée n'ouvre qu'une époque ; rétention courte ; feuille de route Double Ratchet ([ADR-004](13-decisions-adr.md), [ADR-014](13-decisions-adr.md)) |
 | **R-05** Référent compromis = tout son périmètre lisible | Il est le destinataire légitime | MFA, verrouillage d'appareil, journal des lectures, multi-référents |
 | **R-06** Substitution de clé par un serveur actif au premier contact | TOFU | Vérification d'empreinte hors bande (affiche scolaire) |
 | **R-07** Pas d'analyse antivirus des pièces jointes côté serveur | Les blobs sont opaques | Traitement côté client référent en bac à sable, formats restreints |

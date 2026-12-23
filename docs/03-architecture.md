@@ -86,7 +86,7 @@ mobile/lib/
 ├── core/
 │   ├── crypto/          # CryptoFacade (libsodium), Envelope, Padding, KeySchedule
 │   ├── storage/         # SecureVault (Keystore), EphemeralStore (mémoire)
-│   ├── network/         # Dio + épinglage + intercepteurs (PoW, auth, retry sans fuite)
+│   ├── network/         # client HTTP épinglé sur les racines Let's Encrypt (`pinned_client.dart`) + intercepteurs (PoW, auth, retry sans fuite)
 │   ├── security/        # PanicController, ScreenGuard (FLAG_SECURE), RootSignals
 │   └── di/              # Providers Riverpod
 ├── features/

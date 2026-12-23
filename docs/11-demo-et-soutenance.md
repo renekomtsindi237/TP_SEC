@@ -55,8 +55,8 @@ Préparation (avant l'entrée en salle) : voir §6. Écrans : **A** émulateur B
 | **Pourquoi ne pas faire votre propre chiffrement ?** | Le défi l'interdit à juste titre : on **compose** libsodium, primitives auditées, sans en inventer. |
 | **Que se passe-t-il si votre serveur est piraté ?** | L'attaquant obtient des octets chiffrés et des métadonnées arrondies. Aucun contenu ni identité. |
 | **Un administrateur peut-il lire les signalements ?** | Non : il n'a pas la clé privée et ses schémas de réponse n'incluent aucun contenu. |
-| **Et si le serveur donne une fausse clé au référent ?** | Attaque par substitution : atténuée par l'empreinte vérifiable hors bande et l'épinglage ; limite connue (TOFU). |
-| **Avez-vous le secret de transmission parfait ?** | Pas en v1 (décision documentée, ADR-004) ; Double Ratchet en feuille de route. Un ratchet fait trop vite serait plus risqué. |
+| **Et si le serveur donne une fausse clé au référent ?** | Attaque par substitution : atténuée par l'empreinte vérifiable hors bande et par la clé **épinglée dans le dossier** à sa création ; limite connue (TOFU) : la première clé doit être vérifiée hors bande. |
+| **Avez-vous le secret de transmission parfait ?** | Pas message par message (ADR-004). Livré : **rotation des clés du référent par époque avec destruction** (ADR-014) : une clé volée n'ouvre qu'une époque. Double Ratchet en feuille de route. |
 | **Comment éviter les faux signalements/spam ?** | Preuve de travail, code d'établissement tournant, quotas, et traitement humain : un signalement est un témoignage, jamais un verdict. |
 | **Comment retrouver son dossier sans compte ?** | Avec le reçu (12 mots) ; le perdre = perdre l'accès (compromis assumé pour l'anonymat). |
 | **L'application est-elle invisible ?** | Non, et nous ne le prétendons pas : nom/icône neutres, mais le paquet existe. Le chiffrement protège même si la furtivité échoue. |
@@ -64,7 +64,9 @@ Préparation (avant l'entrée en salle) : voir §6. Écrans : **A** émulateur B
 | **Comment traitez-vous un danger immédiat ?** | Procédure d'urgence dans le coffre, numéros locaux fournis par l'établissement ; la plateforme ne remplace pas les services d'urgence. |
 | **Pourquoi Flutter/FastAPI ?** | Une base de code mobile ; FastAPI : typage, validation stricte, rapidité de mise en œuvre sécurisée. |
 | **Respect de la loi sur les données personnelles ?** | Minimisation, pas d'identifiant, rétention courte ; voir [12](12-vie-privee-et-conformite.md). |
-| **Comment avez-vous testé ?** | Batterie de 28 attaques automatisées contre le serveur en marche (accès, force brute, jetons, injections, zéro connaissance), examen de l'APK, 248 tests : [19](19-essais-attaque.md), résultats en diapositive 4. |
+| **Comment avez-vous testé ?** | 28 attaques automatisées sur le serveur en marche (28 sur 28 repoussées), 299 tests (156 + 136 + 7), `pip-audit` à 0, matrice OWASP : [19](19-essais-attaque.md), [21](21-owasp-top10-2017-2025.md). |
+
+> Les réponses détaillées et préparées pour les 4 minutes de questions sont dans [23](23-questions-reponses.md).
 
 ## 6. Organisation des répétitions et jour de la finale
 

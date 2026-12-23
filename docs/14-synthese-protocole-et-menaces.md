@@ -99,7 +99,7 @@ L'élève n'a pas de compte. Il a un **reçu secret** de 128 bits (affiché comm
 | **Authenticité du référent** | ◐ En grande partie | Empreinte de clé à vérifier hors bande ; limite : au tout premier contact, un serveur actif pourrait tricher si personne ne compare l'empreinte |
 | **Anonymat de l'élève** | ✔ Oui, au niveau applicatif | Aucun identifiant collecté ; reste la limite du réseau et du téléphone |
 | **Masquage de la taille des messages** | ◐ Partiel | Paliers de remplissage ; une très grosse pièce jointe reste reconnaissable |
-| **Secret de transmission parfait** (compromission future sans lecture du passé) | ✘ **Non en v1** | Choix assumé : un mécanisme « Double Ratchet » mal implémenté en une nuit serait pire. Compensation : rétention courte, rotation annuelle de la clé du référent. Prévu en v2 |
+| **Secret de transmission parfait** (compromission future sans lecture du passé) | ✘ **Non en v1** | Choix assumé : un mécanisme « Double Ratchet » mal implémenté en une nuit serait pire. Compensation : rétention courte et **rotation des clés du référent par époque avec destruction (livrée)** : une clé volée n'ouvre qu'une époque. Cliquet par message prévu en v2 |
 | **Protection d'un téléphone infecté par un espion** | ✘ Non | Hors du pouvoir d'une application |
 
 ## 6. Le modèle de menace expliqué
@@ -169,7 +169,7 @@ Règle d'or : **chaque fois que les données franchissent une frontière, elles 
 
 **Scénario 2 — Le harceleur observe le Wi-Fi de l'école.**
 *Ce qu'il tente* : lire ce qui circule, ou se faire passer pour le serveur.
-*Ce que nous faisons* : connexion chiffrée (TLS) **avec épinglage de la clé du serveur** : l'application refuse tout faux serveur ; en plus, le contenu est déjà chiffré de bout en bout ; messages remplis à taille fixe.
+*Ce que nous faisons* : connexion chiffrée (TLS) **avec épinglage de l'autorité de certification** : l'application n'accepte que les certificats émis par Let's Encrypt et refuse un faux certificat d'une autre autorité ; en plus, le contenu est déjà chiffré de bout en bout ; messages remplis à taille fixe.
 *Ce qui reste* : le nom du domaine contacté peut être vu (domaine neutre choisi).
 
 **Scénario 3 — Le serveur est piraté ou l'hébergeur est curieux.**
@@ -236,7 +236,7 @@ Règle d'équipe : tout risque noté **12 ou plus** a une défense **testée** a
 1. **Le paquet de l'application reste présent** sur le téléphone. Nom et icône neutres, jamais d'invisibilité promise.
 2. **Un téléphone infecté** par un logiciel espion contourne tout : hors périmètre.
 3. **Les métadonnées réseau** (qu'une connexion a eu lieu) ne sont pas totalement cachées : piste Tor et trafic de couverture.
-4. **Pas de secret de transmission parfait en v1** : compensé par la rétention courte et la rotation des clés.
+4. **Pas de secret de transmission parfait en v1** : atténué par la rétention courte et la rotation des clés par époque (une clé volée n'ouvre qu'une époque ; une clé détruite n'ouvre plus rien).
 5. **Premier contact** : sans comparaison d'empreinte, un serveur actif pourrait fournir une fausse clé.
 6. **Pas d'antivirus côté serveur** : les fichiers étant chiffrés, il ne peut rien analyser. Le contrôle est fait par les applications.
 

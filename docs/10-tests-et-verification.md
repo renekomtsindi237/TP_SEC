@@ -2,6 +2,21 @@
 
 Principe du cours : le pentest sert à **trouver les failles avant l'attaquant**. Nous attaquons donc **notre propre application** (boîte blanche en interne, puis boîte grise en répétition). Tout test d'attaque se fait **uniquement sur notre environnement local**.
 
+## 0. État réellement obtenu (23 décembre 2026)
+
+| Vérification | Résultat |
+|---|---|
+| Tests serveur (`pytest`) | **156 réussis** (autorisations, jetons, entrées hostiles, rotation des clés, alertes) |
+| Tests mobiles (`flutter test`) | **136 réussis**, 3 ignorés ; `flutter analyze` sans avertissement ; dont l'épinglage (faux serveur refusé) |
+| Tests du chiffrement du navigateur | **7 réussis** (vecteurs communs, trousseau de clés par époque) |
+| Parcours de rotation dans un vrai navigateur | **16 contrôles sur 16**, aucune erreur CSP |
+| 28 attaques sur le serveur en marche | **28 sur 28 repoussées** ([19](19-essais-attaque.md)) |
+| `pip-audit` | 0 vulnérabilité connue (14 trouvées dans Starlette avant mise à jour) |
+| `bandit` (niveau moyen et plus) | aucun résultat |
+| Essai sur téléphone réel (Redmi Note 13 Pro) et BlueStacks | parcours élève complet, fuite EXIF trouvée puis corrigée |
+
+**Pas fait** : audit externe, `trivy` sur les images, SBOM, test d'intrusion de l'infrastructure AWS, test d'épinglage derrière un proxy d'entreprise. Détail OWASP : [21](21-owasp-top10-2017-2025.md).
+
 ## 1. Pyramide de tests
 
 | Niveau | Cible | Outils | Seuil |

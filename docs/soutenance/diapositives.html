@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Sentinelle — Équipe C — Défi 3 « Alerte en sécurité »</title>
+<style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box}html,body{margin:0;background:#0b1015}
+body{font-family:"Segoe UI",system-ui,Roboto,sans-serif;color:#e8edf2}
+.slide{width:1280px;height:720px;padding:56px 72px;position:relative;background:linear-gradient(160deg,#101820,#0b1015 70%);overflow:hidden;page-break-after:always;break-after:page}
+.slide:after{content:attr(data-n)" / 5";position:absolute;right:40px;bottom:24px;color:#6f8296;font-size:20px}
+h1{font-size:50px;margin:0 0 8px;line-height:1.1}h2{font-size:30px;color:#5eead4;margin:0 0 4px;font-weight:600}
+.sub{font-size:26px;color:#9fb0c2;margin:0 0 26px}
+.tag{display:inline-block;background:#12332f;border:1px solid #1b6a60;color:#5eead4;border-radius:99px;padding:4px 16px;font-size:20px;margin-bottom:18px}
+ul{margin:0;padding-left:30px;font-size:28px;line-height:1.5}li{margin:6px 0}b{color:#5eead4}.w{color:#fbbf24}.r{color:#f87171}.g{color:#86efac}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:34px}.card{background:#151d26;border:1px solid #2a3542;border-radius:16px;padding:22px 26px}
+.card h3{margin:0 0 8px;font-size:26px;color:#e8edf2}.card p,.card li{font-size:23px;line-height:1.45;margin:4px 0}.card ul{padding-left:24px}
+.flow{display:grid;grid-template-columns:1fr 80px 1fr 80px 1fr;align-items:center;margin-top:20px}
+.node{background:#151d26;border:2px solid #2dd4bf;border-radius:18px;padding:20px;text-align:center;font-size:24px;min-height:170px}
+.node.srv{border-color:#fbbf24}.node small{display:block;color:#9fb0c2;font-size:19px;margin-top:8px}
+.arrow{text-align:center;font-size:20px;color:#9fb0c2}.arrow b{display:block;font-size:34px}
+table{width:100%;border-collapse:collapse;font-size:21px}td,th{padding:6px 12px;border-bottom:1px solid #2a3542;text-align:left}th{color:#9fb0c2;font-weight:600}
+.big{font-size:62px;font-weight:700;color:#5eead4;line-height:1}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:6px 0 14px}.kpis div{background:#151d26;border:1px solid #2a3542;border-radius:14px;padding:14px 18px;font-size:20px;color:#9fb0c2}
+.quote{font-size:30px;font-style:italic;color:#c9d6e3;border-left:5px solid #2dd4bf;padding-left:22px;margin:22px 0}
+@media screen{body{overflow:hidden}.slide{display:none;margin:0 auto}.slide.on{display:block}}
+</style></head><body>
+
+<section class="slide" data-n="1">
+  <span class="tag">Équipe C · Défi 3 « Alerte en sécurité »</span>
+  <h1>Un élève ose parler s'il sait que personne ne peut le lire ni l'identifier</h1>
+  <p class="sub">Signalement de harcèlement scolaire, anonyme et chiffré de bout en bout</p>
+  <div class="cols">
+    <div class="card"><h3>Qui est l'adversaire&nbsp;?</h3><ul><li>le harceleur, <b>téléphone de l'élève en main</b></li><li>quelqu'un sur le <b>même Wi‑Fi</b></li><li>un <b>serveur curieux ou piraté</b>, un administrateur trop zélé</li></ul></div>
+    <div class="card"><h3>Ce que nous garantissons</h3><ul><li>le serveur ne stocke que du <b>chiffré</b></li><li>aucun compte, aucun e‑mail côté élève</li><li>l'appli ressemble à une <b>calculatrice</b></li><li>quitter en un geste, effacement fiable</li></ul></div>
+  </div>
+</section>
+
+<section class="slide" data-n="2">
+  <h2>Architecture « zéro connaissance »</h2><p class="sub">La clé de lecture n'existe que sur deux appareils : celui de l'élève et celui du référent</p>
+  <div class="flow">
+    <div class="node">Application élève<small>Flutter · calculatrice, notes, météo<br>chiffre avant d'envoyer</small></div>
+    <div class="arrow"><b>→</b>chiffré</div>
+    <div class="node srv">Serveur FastAPI<small>base + fichiers : octets illisibles<br>dates arrondies à l'heure · aucune IP</small></div>
+    <div class="arrow"><b>←</b>chiffré</div>
+    <div class="node">Espace référent<small>navigateur · la clé privée reste ici<br>déchiffre localement</small></div>
+  </div>
+  <div class="cols" style="margin-top:30px">
+    <div class="card"><h3>Trois surfaces séparées</h3><p>élève (reçu), référent (mot de passe + TOTP), administrateur : <b>métadonnées seulement</b>, aucun contenu, journal d'audit chaîné.</p></div>
+    <div class="card"><h3>Retrouver son dossier sans compte</h3><p>un <b>reçu de 26 caractères</b> (130 bits) dont dérivent l'identifiant du dossier et le jeton d'accès. Perdu = dossier perdu : compromis assumé.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-n="3">
+  <h2>Cryptographie composée, jamais inventée</h2><p class="sub">Primitives auditées de libsodium · assemblage décrit, testé et vérifié entre trois langages</p>
+  <div class="cols">
+    <div class="card"><h3>Chiffrement</h3><ul><li><b>X25519</b> : clé partagée élève ↔ référent</li><li><b>HKDF‑SHA256</b> : une clé par sens et par dossier</li><li><b>XChaCha20‑Poly1305</b> : message authentifié, contexte lié (dossier, sens, numéro)</li><li>remplissage à taille fixe, fichiers par blocs de 64 Kio</li></ul></div>
+    <div class="card"><h3>Cinq couches de furtivité</h3><ul><li>déguisement : calculatrice, notes, météo (icône + nom)</li><li>code secret + <b>code de contrainte</b> (coffre leurre)</li><li><b>sortie rapide</b> : ✕, triple toucher, mise en veille</li><li>aperçu des récents vide, capture refusée</li><li>effacement : on <b>détruit la clé</b></li></ul></div>
+  </div>
+  <p class="quote">Interopérabilité prouvée : Dart (mobile) ↔ Python (serveur d'essai) ↔ JavaScript (référent) lisent les mêmes octets.</p>
+</section>
+
+<section class="slide" data-n="4">
+  <h2>Nous avons attaqué notre propre solution</h2><p class="sub">Batterie automatisée contre le serveur Docker en marche + examen de l'APK</p>
+  <div class="kpis"><div><span class="big">28/28</span><br>attaques tenues</div><div><span class="big">15/16</span><br>contrôles de l'APK</div><div><span class="big">248</span><br>tests automatisés</div><div><span class="big">0</span><br>octet de clair côté serveur</div></div>
+  <table><tr><th>Attaque</th><th>Résultat</th></tr>
+  <tr><td>IDOR : lire le dossier d'un autre établissement</td><td class="g">404 identique à « inexistant »</td></tr>
+  <tr><td>Jetons falsifiés : alg=none, signature, rôle admin</td><td class="g">tous refusés</td></tr>
+  <tr><td>Devinette du code d'établissement et du reçu</td><td class="g">429 après quelques essais, 0 succès</td></tr>
+  <tr><td>Injection SQL, traversée de chemin, charges hostiles</td><td class="g">aucune 5xx, base saine</td></tr>
+  <tr><td>Texte clair dans la base, les fichiers, les journaux</td><td class="g">marqueur secret : 0 occurrence</td></tr>
+  <tr><td>Examen de l'APK : secrets, permissions, code</td><td class="w">tenu ; 2 permissions retirées ; signature à faire</td></tr></table>
+</section>
+
+<section class="slide" data-n="5">
+  <h2>Limites assumées et suite</h2><p class="sub">La sécurité honnête dit ce qu'elle ne protège pas</p>
+  <div class="cols">
+    <div class="card"><h3 class="w">Ce que nous ne protégeons pas</h3><ul><li>téléphone déjà espionné (logiciel espion)</li><li>la <b>présence</b> de l'application sur le téléphone (nom neutre, mais le paquet existe)</li><li>un serveur qui donne une fausse clé au référent : atténué par l'<b>empreinte</b> vérifiée hors bande</li><li>pas de secret de transmission parfait en v1</li></ul></div>
+    <div class="card"><h3 class="g">Prochaines étapes</h3><ul><li><b>Double Ratchet</b> (secret de transmission)</li><li>TLS + épinglage de clé, hébergement</li><li>référent : envoi de pièces jointes, multi‑référents</li><li>audit externe du chiffrement, pilote avec un établissement</li></ul></div>
+  </div>
+  <p class="quote">Le chiffrement protège même quand la furtivité échoue. Un signalement est un témoignage, jamais un verdict.</p>
+  <p style="font-size:22px;color:#9fb0c2;margin-top:18px">Code et documentation : github.com/renekomtsindi237/TP_SEC</p>
+</section>
+<script>
+const s=[...document.querySelectorAll('.slide')];let i=0;const go=n=>{i=Math.max(0,Math.min(s.length-1,n));s.forEach((x,k)=>x.classList.toggle('on',k===i));location.hash=i+1};
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);if(e.key==='f')document.documentElement.requestFullscreen?.()});
+addEventListener('click',e=>go(e.clientX>innerWidth/3?i+1:i-1));go((parseInt(location.hash.slice(1))||1)-1);
+const sc=()=>document.querySelectorAll('.slide').forEach(x=>x.style.zoom=Math.min(innerWidth/1280,innerHeight/720));if(!matchMedia('print').matches){sc();addEventListener('resize',sc)}
+</script></body></html>

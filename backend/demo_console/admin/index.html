@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administration</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="top"><div class="logo" aria-hidden="true">S</div><div class="brand"><h1>Administration</h1><span class="dim">Aucun contenu de signalement n'est accessible ici.</span></div>
+<div class="spacer"></div><a class="btn" href="/">Espace référent</a></header>
+<div id="toast" class="toast hidden" role="status"></div>
+<main class="adm">
+  <section class="panel"><h2>Établissements</h2><div id="ests"></div>
+    <form id="f-est" class="row adm-form"><input id="est-name" placeholder="Nom du nouvel établissement" minlength="2" maxlength="120" required><button class="btn pri" type="submit">Créer</button></form>
+    <div id="created" class="secret mono hidden"></div></section>
+  <section class="panel"><h2>Dossiers par statut</h2><div id="stats"></div>
+    <h2 class="adm-gap">Journal d'audit <span id="chain" class="pill"></span></h2><div class="tablebox"><table id="audit"></table></div></section>
+</main>
+<script src="/admin/admin.js"></script></body></html>

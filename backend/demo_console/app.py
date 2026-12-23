@@ -1,5 +1,10 @@
-"""Console de démonstration : joue le référent (Bloc 4 absent) et l'administrateur pour les essais complets.
-Le chiffrement est fait ICI, avec la clé privée du référent de démonstration (volume /data/demo.json)."""
+"""Serveur web de l'environnement de démonstration.
+
+- Sert l'espace du référent (dossier `referent/`, Bloc 4) : pages statiques seulement. Le déchiffrement se fait dans
+  le navigateur ; ce serveur ne détient AUCUNE clé du référent.
+- Relaie `/v1/referent/*` vers l'API (même origine : pas de CORS) et rien d'autre.
+- Console d'administration `/admin` : l'administrateur de démonstration ne voit que des métadonnées.
+- `/demo/*` (compte et clé de test) n'existe que si DEMO_MODE=1."""
 from __future__ import annotations
 
 import json
@@ -10,17 +15,33 @@ from pathlib import Path
 
 import httpx
 import pyotp
-from fastapi import FastAPI, HTTPException, Response
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-
-from . import referent_crypto as rc
 
 API_URL = os.environ.get("API_URL", "http://api:8000")
 DEMO_PATH = os.environ.get("DEMO_JSON", "/data/demo.json")
-PAGE = (Path(__file__).parent / "page.html").read_text(encoding="utf-8")
+DEMO_MODE = os.environ.get("DEMO_MODE", "1") == "1"
+_here = Path(__file__).resolve().parent
+WEB = Path(os.environ.get("REFERENT_DIR") or next((d for d in (_here.parent / "referent", _here.parent.parent / "referent") if d.is_dir()),
+                                                  _here.parent / "referent")).resolve()
+ADMIN = Path(__file__).parent / "admin"
 
-app = FastAPI(title="Console de démonstration", docs_url=None, redoc_url=None, openapi_url=None)
+CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; "
+       "media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'")
+HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+           "X-Frame-Options": "DENY", "Cache-Control": "no-store", "Cross-Origin-Opener-Policy": "same-origin",
+           "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
+
+app = FastAPI(title="Espace référent", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def secure_headers(request: Request, call_next):
+    response = await call_next(request)
+    for k, v in HEADERS.items():
+        response.headers.setdefault(k, v)
+    return response
 
 
 def demo() -> dict:
@@ -75,13 +96,8 @@ class StaffSession:
             return r
 
 
-referent = StaffSession("referent", "referent")
+
 admin = StaffSession("admin", "admin")
-
-
-def keys_for(case_id: str, client_pub_b64: str) -> tuple[bytes, bytes]:
-    secret = rc.b64d(demo()["referent"]["secret_key"])
-    return rc.session_keys(secret, rc.b64d(client_pub_b64), case_id)
 
 
 def ok(r: httpx.Response) -> httpx.Response:
@@ -90,19 +106,9 @@ def ok(r: httpx.Response) -> httpx.Response:
     return r
 
 
-def decode_message(e2r: bytes, r2e: bytes, case_id: str, env: dict, index: int) -> dict:
-    base = {"seq": env["seq"], "direction": env["direction"], "at": env["created_at"]}
-    try:
-        key = e2r if env["direction"] == "e2r" else r2e
-        payload = json.loads(rc.open_envelope(key, case_id, env, index))
-    except (rc.VerificationError, ValueError, KeyError):
-        return {**base, "kind": "unreadable"}
-    if payload.get("t") == "text":
-        return {**base, "kind": "text", "text": payload["body"]}
-    if payload.get("t") == "file":
-        return {**base, "kind": "file", "mime": payload["mime"], "size": payload["size"], "name": payload.get("name"),
-                "blob": payload["blob"], "key": payload["key"]}
-    return {**base, "kind": "unreadable"}
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
 
 
 @app.get("/healthz")
@@ -110,92 +116,89 @@ def healthz():
     return {"status": "ok"}
 
 
-@app.get("/", response_class=HTMLResponse)
-def page():
-    return PAGE
+# --- Espace du référent : fichiers statiques ----------------------------------------------------------------
+
+STATIC = {"/": "index.html", "/style.css": "style.css", "/js/app.js": "js/app.js", "/js/crypto.js": "js/crypto.js",
+          "/vendor/sodium.bundle.js": "vendor/sodium.bundle.js"}
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 
 
-@app.get("/api/info")
-def info():
-    d = demo()
-    return {"establishment": d["establishment_name"], "join_code": d["join_code"],
-            "fingerprint": d["referent"]["fingerprint"], "referent_email": d["referent"]["email"],
-            "admin_email": d["admin"]["email"]}
+def _static(path: str) -> Response:
+    file = WEB / STATIC[path]
+    return FileResponse(file, media_type=TYPES[file.suffix])
 
 
-@app.get("/api/cases")
-def cases():
-    items = ok(referent.call("GET", "/cases", params={"limit": 100})).json()["items"]
-    out = []
-    for c in items:
-        detail = ok(referent.call("GET", f"/cases/{c['case_id']}")).json()
-        e2r, r2e = keys_for(c["case_id"], detail["client_pub"])
-        msgs = [decode_message(e2r, r2e, c["case_id"], env, i) for i, env in enumerate(detail["envelopes"])]
-        first = next((m for m in msgs if m["kind"] == "text"), None)
-        out.append({**c, "preview": (first or {}).get("text", "(pièce jointe ou message illisible)")[:120],
-                    "last_direction": msgs[-1]["direction"] if msgs else None})
-    return sorted(out, key=lambda c: c["created_at"], reverse=True)
+for _p in STATIC:
+    app.add_api_route(_p, (lambda p=_p: _static(p)), methods=["GET"], include_in_schema=False)
 
 
-@app.get("/api/cases/{case_id}")
-def case(case_id: str):
-    detail = ok(referent.call("GET", f"/cases/{case_id}")).json()
-    e2r, r2e = keys_for(case_id, detail["client_pub"])
-    return {"case_id": case_id, "status": detail["status"],
-            "messages": [decode_message(e2r, r2e, case_id, env, i) for i, env in enumerate(detail["envelopes"])]}
+# --- Relais vers l'API, surface référent uniquement ----------------------------------------------------------
+
+_relay = httpx.AsyncClient(base_url=API_URL, timeout=30)
 
 
-class Reply(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=4000)
-
-
-@app.post("/api/cases/{case_id}/reply")
-def reply(case_id: str, body: Reply):
-    detail = ok(referent.call("GET", f"/cases/{case_id}")).json()
-    _, r2e = keys_for(case_id, detail["client_pub"])
-    seq = len(detail["envelopes"])
-    payload = json.dumps({"v": 1, "t": "text", "body": body.text}, ensure_ascii=False).encode()
-    ok(referent.call("POST", f"/cases/{case_id}/messages", json=rc.seal_envelope(r2e, case_id, "r2e", seq, payload)))
-    return {"ok": True}
-
-
-class Status(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    status: str
-
-
-@app.post("/api/cases/{case_id}/status")
-def set_status(case_id: str, body: Status):
-    return ok(referent.call("PATCH", f"/cases/{case_id}/status", json={"status": body.status})).json()
-
-
-@app.get("/api/cases/{case_id}/blob/{blob_id}")
-def blob(case_id: str, blob_id: str):
-    data = case(case_id)
-    file = next((m for m in data["messages"] if m.get("blob") == blob_id), None)
-    if file is None:
+@app.api_route("/v1/referent/{path:path}", methods=["GET", "POST", "PATCH"])
+async def relay(path: str, request: Request):
+    if ".." in path or "//" in path:
         raise HTTPException(404)
-    raw = ok(referent.call("GET", f"/cases/{case_id}/attachments/{blob_id}")).content
-    try:
-        clear = rc.open_attachment(rc.b64d(file["key"]), case_id, raw)
-    except rc.VerificationError:
-        raise HTTPException(422, "fichier non vérifiable")
-    safe = file["mime"].split("/")[0] in ("image", "audio", "video")
-    headers = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"}
-    if not safe:
-        name = "".join(ch for ch in (file.get("name") or "document") if ch.isalnum() or ch in "._- ") or "document"
-        headers["Content-Disposition"] = f'attachment; filename="{name}"'
-    return Response(clear, media_type=file["mime"] if safe else "application/octet-stream", headers=headers)
+    headers = {k: v for k, v in request.headers.items() if k.lower() in ("authorization", "content-type")}
+    r = await _relay.request(request.method, f"/v1/referent/{path}", params=request.query_params,
+                             content=await request.body(), headers=headers)
+    keep = {k: v for k, v in r.headers.items() if k.lower() in ("content-type", "retry-after")}
+    return Response(r.content, status_code=r.status_code, headers=keep)
 
 
-# --- Administration ------------------------------------------------------------------------------------
+# --- Démonstration seulement : compte et clé de test ---------------------------------------------------------
+
+_last_step = [0]
+_lock = threading.Lock()
+
+
+@app.get("/demo/info")
+def demo_info():
+    if not DEMO_MODE:
+        return {"demo": False}
+    d = demo()
+    return {"demo": True, "establishment": d["establishment_name"], "join_code": d["join_code"]}
+
+
+@app.get("/demo/credentials")
+def demo_credentials():
+    if not DEMO_MODE:
+        raise HTTPException(404)
+    r = demo()["referent"]
+    return {"email": r["email"], "password": r["password"], "secret_key": r["secret_key"], "fingerprint": r["fingerprint"]}
+
+
+@app.get("/demo/totp")
+def demo_totp():
+    if not DEMO_MODE:
+        raise HTTPException(404)
+    with _lock:
+        step = int(time.time() // 30)
+        if step <= _last_step[0]:
+            step = _last_step[0] + 1  # un code ne sert qu'une fois : on prend celui du pas suivant
+        _last_step[0] = step
+        return {"code": pyotp.TOTP(demo()["referent"]["totp_secret"]).at(step * 30)}
+
+
+# --- Administration : métadonnées seulement -------------------------------------------------------------------
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(ADMIN / "index.html", media_type=TYPES[".html"])
+
+
+@app.get("/admin/admin.js")
+def admin_js():
+    return FileResponse(ADMIN / "admin.js", media_type=TYPES[".js"])
+
 
 @app.get("/api/admin/overview")
 def admin_overview():
     return {"establishments": ok(admin.call("GET", "/establishments")).json(),
             "stats": ok(admin.call("GET", "/stats")).json(),
-            "audit": ok(admin.call("GET", "/audit", params={"limit": 30})).json()}
+            "audit": ok(admin.call("GET", "/audit", params={"limit": 40})).json()}
 
 
 class NewEstablishment(BaseModel):
@@ -211,3 +214,13 @@ def admin_create(body: NewEstablishment):
 @app.post("/api/admin/establishments/{est_id}/rotate")
 def admin_rotate(est_id: str):
     return ok(admin.call("POST", f"/establishments/{est_id}/join-code:rotate")).json()
+
+
+class Invite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=5, max_length=254)
+
+
+@app.post("/api/admin/establishments/{est_id}/invite")
+def admin_invite(est_id: str, body: Invite):
+    return ok(admin.call("POST", f"/establishments/{est_id}/referents:invite", json={"email": body.email})).json()

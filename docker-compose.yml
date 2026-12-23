@@ -1,4 +1,4 @@
-# Environnement de démonstration complet (serveur + console du référent/administrateur).
+# Environnement de démonstration complet (serveur + espace du référent + administration).
 #   docker compose up -d --build        puis ouvrir http://localhost:8080
 # L'application mobile (BlueStacks) joint le serveur sur http://<IP de l'hôte>:8000.
 # DÉMONSTRATION : ne jamais utiliser tel quel en production (secrets en volume, clé du référent en clair).
@@ -19,14 +19,15 @@ services:
     security_opt: ["no-new-privileges:true"]
   console:
     build:
-      context: ./backend
-      dockerfile: Dockerfile.console
+      context: .
+      dockerfile: backend/Dockerfile.console
     depends_on:
       api: {condition: service_healthy}
     ports: ["127.0.0.1:8080:8080"]
     volumes: ["data:/data:ro"]
     environment:
       API_URL: http://api:8000
+      DEMO_MODE: "1"   # expose le compte et la clé de test ; à retirer hors démonstration
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

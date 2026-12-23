@@ -7,11 +7,11 @@
 | Service | Rôle | Adresse |
 |---|---|---|
 | `api` | Serveur FastAPI (Bloc 3). Au premier démarrage : secrets aléatoires, base, établissement, référent et administrateur de démonstration. | `0.0.0.0:8000` |
-| `console` | Remplaçante du Bloc 4 pour les essais : joue le référent (déchiffre, répond, change le statut) et l'administrateur (établissements, statistiques, journal d'audit). | `http://localhost:8080` (poste local seulement) |
+| `console` | Serveur web du **Bloc 4** : sert l'espace du référent (le déchiffrement se fait dans le navigateur, [18](18-espace-referent.md)) et la page d'administration `/admin` (établissements, invitations, statistiques, journal d'audit). | `http://localhost:8080` (poste local seulement) |
 
 Les deux conteneurs tournent sans droits (`cap_drop: ALL`, système de fichiers en lecture seule, utilisateur non root). Les données sont dans le volume `sentinelle_data` (`docker compose down -v` remet tout à zéro).
 
-**Limite assumée.** La console détient la clé privée du référent de démonstration (`/data/demo.json`). C'est faux pour la production, où cette clé ne quitte jamais l'appareil du référent. Le serveur, lui, ne voit que du chiffré, ce que la console prouve en déchiffrant de son côté.
+**Limite assumée.** Le fichier `/data/demo.json` contient la clé privée du référent de démonstration, que le mode démonstration (`DEMO_MODE=1`) charge **dans le navigateur** par un bouton. En production, la clé est créée dans le navigateur du référent à l'activation et ne quitte jamais son appareil. Le conteneur web, lui, ne lit pas cette clé et ne déchiffre rien (test `test_console_never_loads_the_referent_private_key`).
 
 ## 2. Lancer
 
@@ -29,23 +29,24 @@ Si l'installation par adb échoue : glisser `mobile\build\app\outputs\flutter-ap
 |---|---|---|---|
 | 1 | Premier lancement : choisir un code (ex. 4721) | Écran de configuration puis calculatrice | oui |
 | 2 | Taper `4721` puis `=` | Le coffre s'ouvre | oui |
-| 3 | Faire un signalement : code d'établissement + texte | Écran d'empreinte identique à celle de la console | oui |
+| 3 | Faire un signalement : code d'établissement + texte | Écran d'empreinte identique à celle du badge de l'espace référent | oui |
 | 4 | « Elle correspond : envoyer » | Reçu de 26 caractères affiché | oui |
-| 5 | Console → ouvrir le dossier | Texte déchiffré lisible | oui |
-| 6 | Console → statut « en cours », répondre | Réponse visible dans « Mon dossier », puce « En cours d'examen » | oui |
+| 5 | Espace référent (bouton « compte de démonstration ») → ouvrir le dossier | Texte déchiffré dans le navigateur | oui |
+| 6 | Espace référent → statut « en cours », répondre | Réponse (chiffrée par le navigateur) visible dans « Mon dossier » sur le téléphone, puce « En cours d'examen » | oui ([capture 21](captures/21-reponse-du-navigateur-sur-le-telephone.png)) |
 | 7 | ✕ (sortie rapide) | Retour immédiat à la calculatrice | oui |
 | 8 | Réglages → apparence « Notes » | Écran Notes crédible, icône et nom du lanceur changés | oui |
 | 9 | Notes : taper `4721` dans Rechercher, valider | Le coffre s'ouvre ; un autre nombre = simple recherche | oui |
-| 10 | Document texte (Document > Downloads) | Contenu lu dans l'application ; téléchargeable dans la console | oui |
-| 10b | Fichier son (.wav) | Lecteur dans l'application (0:03) ; lecteur dans la console | oui |
+| 10 | Document texte (Document > Downloads) | Contenu lu dans l'application ; déchiffré à la demande dans l'espace référent | oui |
+| 10b | Fichier son (.wav) | Lecteur dans l'application (0:03, revérifié après retrait de deux permissions) ; lecteur dans l'espace référent | oui |
 | 10c | Photo, vidéo, voix (micro) | Image affichée, vidéo/audio lus | non (galerie et micro de l'émulateur vides) |
 | 11 | Récupération par reçu sur un autre appareil | Dossier retrouvé | non (couvert par les tests automatisés) |
 | 12 | Code de contrainte, effacement après N échecs, effacement total | Coffre leurre, remise à zéro | non (couvert par les tests automatisés) |
-| 13 | Console → Administration | Statistiques, journal, nouveau code (affiché une fois) | partiellement (API validée, page non parcourue à l'écran) |
+| 13 | `http://localhost:8080/admin` | Statistiques, journal, nouveau code et invitation d'un référent (affichés une fois) | partiellement (API validée, page non parcourue à l'écran) |
+| 14 | Activation d'un référent invité (jeton d'invitation, clé créée dans le navigateur, code TOTP), verrouillage, déverrouillage par phrase secrète | Espace de travail ouvert, clé sauvegardée chiffrée | oui, dans un navigateur (non sur le téléphone, sans objet) |
 
 ## 3 bis. Fichiers
 
-| Type | Envoi | Lecture dans l'application | Dans la console |
+| Type | Envoi | Lecture dans l'application | Dans l'espace référent |
 |---|---|---|---|
 | Texte | oui (4000 caractères) | oui | oui |
 | Image | galerie | affichée | affichée |
@@ -82,4 +83,4 @@ Non fait : sortie par secousse (nécessite une dépendance de capteurs), histori
 
 - Interopérabilité Dart ↔ Python (libsodium) : `backend/tests/test_interop_dart.py` et `mobile/test/vectors/` ; vecteurs dans `backend/tests/vectors/` (régénérer : voir l'en-tête du test Dart).
 - `cd backend && python -m pytest -q` ; `cd mobile && flutter test`.
-- Test contre un vrai serveur : `mobile/test/live/` (`--dart-define=KEEP_CASE=true` laisse le dossier visible dans la console). Le plafond de 3 dossiers par heure et par IP s'applique : en démo il est relevé à 100 (`SENTINELLE_CASES_PER_HOUR`).
+- Test contre un vrai serveur : `mobile/test/live/` (`--dart-define=KEEP_CASE=true` laisse le dossier visible dans l'espace référent). Le plafond de 3 dossiers par heure et par IP s'applique : en démo il est relevé à 100 (`SENTINELLE_CASES_PER_HOUR`).

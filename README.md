@@ -45,7 +45,26 @@ Lisez selon votre rôle :
 | 12 | [Vie privée et conformité](docs/12-vie-privee-et-conformite.md) | Tous | Minimisation, rétention, mineurs, cadre légal |
 | 13 | [Décisions d'architecture (ADR)](docs/13-decisions-adr.md) | Dev | Le pourquoi de chaque choix structurant |
 | 14 | [Synthèse : protocole et menaces expliqués](docs/14-synthese-protocole-et-menaces.md) | Jury, équipe, à partager | Version pédagogique du chiffrement et du modèle de menace (PDF séparé) |
+| 15 | [Protocole du bloc 1](docs/15-protocole-bloc1.md) | Crypto, Mobile | Contrat de chiffrement remis aux autres blocs |
+| 16 | [Livraison des blocs 2 et 3](docs/16-livraison-blocs-2-3.md) | Tous | Contrats, état, écarts, points ouverts |
+| 17 | [Essai Docker + BlueStacks](docs/17-essai-docker-bluestacks.md) | Tous | Lancer la démonstration complète, grille de recette |
+| 18 | [Espace du référent](docs/18-espace-referent.md) | Tous, jury | Le référent déchiffre dans son navigateur ; protections de la page |
+| 19 | [Essais d'attaque](docs/19-essais-attaque.md) | Jury, équipe | 28 attaques automatisées, examen de l'APK, corrections, points ouverts |
+| — | [Diapositives](docs/soutenance/Sentinelle-Soutenance.pdf) | Jury | 5 diapositives (PowerPoint, PDF, source HTML) |
 | — | [CONTRIBUTING](CONTRIBUTING.md) | Dev | Branches, commits, revue, checklist sécurité |
+
+## 3 bis. Lancer et vérifier
+
+```powershell
+docker compose up -d --build        # serveur + espace référent + administration
+.\scripts\bluestacks.ps1            # APK sur l'émulateur (ou : ouvrir http://localhost:8080 pour le référent seul)
+.\scripts\attaques.ps1              # attaques, examen de l'APK, tests du chiffrement du navigateur -> docs/rapports/
+cd backend; python -m pytest -q     # 134 tests du serveur
+cd mobile;  flutter test            # tests de l'application
+node --test referent/tests/crypto.test.mjs   # chiffrement du navigateur contre les vecteurs de l'application
+```
+
+Code : https://github.com/renekomtsindi237/TP_SEC · `backend/` serveur FastAPI · `mobile/` application Flutter · `referent/` espace du référent (navigateur) · `scripts/` outils de démonstration et d'essai.
 
 ## 4. Vue d'ensemble
 

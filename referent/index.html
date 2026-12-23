@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Espace référent</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">S</div>
+  <div class="brand"><h1>Espace référent</h1><span id="est" class="dim"></span></div>
+  <div class="spacer"></div>
+  <span id="fp-badge" class="badge hidden" title="Empreinte de votre clé : comparez-la avec celle affichée dans l'établissement"></span>
+  <button id="lock" class="btn hidden" type="button">Verrouiller</button>
+</header>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<!-- Étape 1 : la clé -->
+<main id="v-key" class="center hidden">
+  <section class="panel narrow">
+    <h2>Votre clé de déchiffrement</h2>
+    <p class="dim">Elle reste sur cet appareil. Le serveur et l'administrateur ne l'ont jamais : sans elle, personne ne peut lire les signalements.</p>
+
+    <form id="f-unlock" class="stack hidden" autocomplete="off">
+      <p>Une clé est enregistrée sur cet appareil.</p>
+      <p class="fp-line">Empreinte <b id="saved-fp" class="mono"></b></p>
+      <label>Phrase secrète<input id="unlock-pass" type="password" required autocomplete="current-password"></label>
+      <button class="btn pri" type="submit">Déverrouiller</button>
+      <button id="forget" class="link" type="button">Utiliser une autre clé</button>
+    </form>
+
+    <div id="first" class="stack hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="activate" type="button">Activer mon compte</button>
+        <button class="tab" data-tab="import" type="button">Importer ma clé</button>
+      </div>
+
+      <form id="f-activate" class="stack" autocomplete="off">
+        <label>Jeton d'invitation<input id="act-token" required maxlength="128" spellcheck="false"></label>
+        <label>Mot de passe (12 caractères minimum)<input id="act-pass" type="password" minlength="12" required autocomplete="new-password"></label>
+        <label>Phrase secrète pour protéger la clé sur cet appareil<input id="act-key-pass" type="password" minlength="12" required autocomplete="new-password"></label>
+        <button class="btn pri" type="submit">Créer ma clé et activer</button>
+        <p class="dim small">Une paire de clés est créée ici même. Seule la partie publique est envoyée au serveur.</p>
+      </form>
+
+      <form id="f-activate2" class="stack hidden" autocomplete="off">
+        <p>Ajoutez ce compte dans votre application d'authentification (secret ou lien ci-dessous), puis saisissez le code à 6 chiffres.</p>
+        <div class="secret mono" id="totp-secret"></div>
+        <a id="totp-uri" class="small" href="#">Ouvrir dans l'application d'authentification</a>
+        <p class="fp-line">Empreinte de votre clé <b id="new-fp" class="mono"></b></p>
+        <label>Code à 6 chiffres<input id="act-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
+        <button class="btn pri" type="submit">Confirmer</button>
+      </form>
+
+      <form id="f-import" class="stack hidden" autocomplete="off">
+        <label>Fichier de clé (.json)<input id="imp-file" type="file" accept="application/json,.json" required></label>
+        <label>Phrase secrète<input id="imp-pass" type="password" required autocomplete="current-password"></label>
+        <button class="btn pri" type="submit">Importer</button>
+      </form>
+    </div>
+
+    <div id="demo-box" class="demo hidden">
+      <p class="small">Mode démonstration : utiliser le référent de test créé au démarrage (la clé de démonstration est chargée en mémoire, jamais enregistrée).</p>
+      <button id="demo-btn" class="btn" type="button">Utiliser le compte de démonstration</button>
+    </div>
+  </section>
+</main>
+
+<!-- Étape 2 : connexion -->
+<main id="v-login" class="center hidden">
+  <section class="panel narrow">
+    <h2>Connexion</h2>
+    <form id="f-login" class="stack" autocomplete="off">
+      <label>Adresse e-mail<input id="login-email" type="email" required autocomplete="username"></label>
+      <label>Mot de passe<input id="login-pass" type="password" required autocomplete="current-password"></label>
+      <button class="btn pri" type="submit">Continuer</button>
+    </form>
+    <form id="f-mfa" class="stack hidden" autocomplete="off">
+      <label>Code de l'application d'authentification<input id="mfa-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
+      <button class="btn pri" type="submit">Ouvrir mon espace</button>
+    </form>
+    <p id="login-err" class="err hidden" role="alert"></p>
+  </section>
+</main>
+
+<!-- Étape 3 : espace de travail -->
+<main id="v-work" class="work hidden">
+  <aside class="col list">
+    <div class="list-head">
+      <select id="filter" aria-label="Filtrer par statut">
+        <option value="">Tous les dossiers</option>
+        <option value="new">Nouveaux</option>
+        <option value="in_review">En cours</option>
+        <option value="awaiting_student">En attente de l'élève</option>
+        <option value="resolved">Résolus</option>
+        <option value="closed">Clos</option>
+      </select>
+    </div>
+    <div id="cases"></div>
+  </aside>
+  <section class="col detail" id="detail">
+    <div class="empty">Choisissez un dossier.</div>
+  </section>
+</main>
+
+<script src="/vendor/sodium.bundle.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

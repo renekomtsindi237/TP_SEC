@@ -58,8 +58,9 @@ L'assemblage cryptographique (contextes, AAD, remplissage, découpage des fichie
 
 1. Compiler et lancer l'application sur le téléphone de démonstration ; vérifier `FLAG_SECURE`, les aliases de déguisement, l'absence de sauvegarde.
 2. Intégrer les maquettes Stitch (exporter les écrans dans `docs/design/`).
-3. Lecteur audio et vidéo.
+3. ~~Lecteur audio et vidéo~~ : livré (voir [17](17-essai-docker-bluestacks.md)).
 4. TLS et épinglage de clé ; choix de l'hébergement de démonstration.
 5. PostgreSQL avec RLS, rotation de la clé du référent, purge par rétention.
-6. L'espace du référent (bloc 4) : tout ce qui est décrit au §2 est prêt côté serveur, rien n'existe côté interface.
-7. Tests d'attaque du bloc 4 sur ce serveur (devinette de codes, jetons falsifiés, IDOR) : plusieurs sont déjà automatisés, voir `backend/tests`.
+6. ~~L'espace du référent (bloc 4)~~ : livré, voir [18](18-espace-referent.md).
+7. ~~Tests d'attaque du bloc 4~~ : livrés, voir [19](19-essais-attaque.md).
+8. Le référent ne peut pas envoyer de pièce jointe à l'élève (pas de route côté serveur).

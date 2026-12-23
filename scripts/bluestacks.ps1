@@ -46,7 +46,7 @@ if (-not $SkipInstall) {
 
 $demo = docker compose -f (Join-Path $root 'docker-compose.yml') exec -T api cat /data/demo.json | ConvertFrom-Json
 Write-Host ""
-Write-Host "Console du référent : http://localhost:8080   (connexion automatique de démonstration)"
+Write-Host "Espace du référent : http://localhost:8080   (bouton « compte de démonstration »)  ·  administration : http://localhost:8080/admin"
 Write-Host "Code d'établissement à saisir dans l'application : $($demo.join_code)"
 Write-Host "Empreinte à comparer :                              $($demo.referent.fingerprint)"
 Write-Host "Si l'application n'atteint pas le serveur : autoriser le port 8000 dans le pare-feu Windows"
